@@ -21,14 +21,27 @@ jobs:
         uses: microsoft/setup-msbuild@v2
 
       - name: Build VST3
-        run: >-
-          msbuild .\plugin\builds\vs17\Vial.sln
-          /t:"Vial - VST3:Build"
-          /m
-          /p:Configuration=Release
-          /p:Platform=x64
-          /p:PlatformToolset=v143
-          /p:PostBuildEventUseInBuild=false
+        shell: pwsh
+        run: |
+          $solutionDirectory = (Resolve-Path .\plugin\builds\vs17).Path + "\"
+          $buildProperties = @(
+            "/m",
+            "/p:Configuration=Release",
+            "/p:Platform=x64",
+            "/p:PlatformToolset=v143",
+            "/p:SolutionDir=$solutionDirectory",
+            "/p:PostBuildEventUseInBuild=false"
+          )
+
+          foreach ($project in @(
+            ".\plugin\builds\vs17\Vial_SharedCode.vcxproj",
+            ".\plugin\builds\vs17\Vial_VST3.vcxproj"
+          )) {
+            msbuild $project @buildProperties
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+          }
 
       - name: Verify VST3 output
         shell: pwsh
