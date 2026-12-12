@@ -26,7 +26,7 @@ jobs:
           $solutionDirectory = (Resolve-Path .\plugin\builds\vs17).Path + "\"
           $buildProperties = @(
             "/m",
-            "/p:Configuration=Release",
+            "/p:Configuration=Debug",
             "/p:Platform=x64",
             "/p:PlatformToolset=v143",
             "/p:SolutionDir=$solutionDirectory",
@@ -46,16 +46,25 @@ jobs:
       - name: Verify VST3 output
         shell: pwsh
         run: |
-          $plugin = ".\plugin\builds\vs17\x64\Release\VST3\Vial.vst3"
-          if (-not (Test-Path -LiteralPath $plugin -PathType Leaf)) {
-            throw "Expected VST3 output not found: $plugin"
+          $outputs = @(
+            ".\plugin\builds\vs17\x64\Debug\VST3\Vial.vst3",
+            ".\plugin\builds\vs17\x64\Debug\VST3\Vial.pdb",
+            ".\plugin\builds\vs17\x64\Debug\Shared Code\Vial.pdb"
+          )
+          foreach ($output in $outputs) {
+            if (-not (Test-Path -LiteralPath $output -PathType Leaf)) {
+              throw "Expected debug build output not found: $output"
+            }
           }
 
       - name: Upload VST3 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Vital-Windows-VST3
-          path: plugin/builds/vs17/x64/Release/VST3/Vial.vst3
+          name: Vital-Windows-VST3-Debug
+          path: |
+            plugin/builds/vs17/x64/Debug/VST3/Vial.vst3
+            plugin/builds/vs17/x64/Debug/VST3/Vial.pdb
+            plugin/builds/vs17/x64/Debug/Shared Code/Vial.pdb
           if-no-files-found: error
           compression-level: 0
-          retention-days: 30
+          retention-days: 7

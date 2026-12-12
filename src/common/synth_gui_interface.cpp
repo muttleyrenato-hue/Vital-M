@@ -21,6 +21,13 @@
 #include "load_save.h"
 #include "synth_base.h"
 
+void SynthGuiInterface::logStartupStage(const char* stage, const char* file, int line) {
+  File log_file = File::getSpecialLocation(File::tempDirectory).getChildFile("vital-reaper-startup.log");
+  String entry = Time::getCurrentTime().toISO8601(true) + " " + stage + " " + file + ":" + String(line);
+  if (!log_file.appendText(entry, false, false, "\r\n"))
+    Logger::writeToLog("Failed to write startup diagnostic log: " + log_file.getFullPathName());
+}
+
 SynthGuiData::SynthGuiData(SynthBase* synth_base) : synth(synth_base) {
   controls = synth->getControls();
   mono_modulations = synth->getEngine()->getMonoModulations();
@@ -56,13 +63,17 @@ void SynthGuiInterface::setGuiSize(float scale) { }
 #include "full_interface.h"
 
 SynthGuiInterface::SynthGuiInterface(SynthBase* synth, bool use_gui) : synth_(synth) {
+  logStartupStage("SynthGuiInterface constructor begin", __FILE__, __LINE__);
   if (use_gui) {
     LineGenerator* lfo_sources[vital::kNumLfos];
     for (int i = 0; i < vital::kNumLfos; ++i)
       lfo_sources[i] = synth->getLfoSource(i);
     SynthGuiData synth_data(synth_);
+    logStartupStage("SynthGuiInterface before FullInterface", __FILE__, __LINE__);
     gui_ = std::make_unique<FullInterface>(&synth_data);
+    logStartupStage("SynthGuiInterface after FullInterface", __FILE__, __LINE__);
   }
+  logStartupStage("SynthGuiInterface constructor end", __FILE__, __LINE__);
 }
 
 SynthGuiInterface::~SynthGuiInterface() { }

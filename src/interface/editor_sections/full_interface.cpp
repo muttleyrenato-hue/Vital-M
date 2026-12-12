@@ -43,6 +43,7 @@
 #include "text_look_and_feel.h"
 #include "update_check_section.h"
 #include "voice_section.h"
+#include "synth_gui_interface.h"
 
 FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_interface"), width_(0), resized_width_(0),
                                                          last_render_scale_(0.0f), display_scale_(1.0f),
@@ -50,6 +51,7 @@ FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_inte
                                                          unsupported_(false), animate_(true),
                                                          enable_redo_background_(true), needs_download_(false),
                                                          open_gl_(open_gl_context_) {
+  SynthGuiInterface::logStartupStage("FullInterface constructor begin", __FILE__, __LINE__);
   full_screen_section_ = nullptr;
   Skin default_skin;
   setSkinValues(default_skin, true);
@@ -70,6 +72,7 @@ FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_inte
 
     addSubSection(synthesis_interface_.get());
   }
+  SynthGuiInterface::logStartupStage("FullInterface oscillator sections ready", __FILE__, __LINE__);
 
   effects_interface_ = std::make_unique<EffectsInterface>(synth_data->mono_modulations);
   addSubSection(effects_interface_.get());
@@ -86,6 +89,7 @@ FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_inte
     for (int i = 0; i < vital::kNumOscillators; ++i)
       master_controls_interface_->passOscillatorSection(i, synthesis_interface_->getOscillatorSection(i));
   }
+  SynthGuiInterface::logStartupStage("FullInterface effects and master controls ready", __FILE__, __LINE__);
 
   header_ = std::make_unique<HeaderSection>();
   addSubSection(header_.get());
@@ -209,6 +213,7 @@ FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_inte
     addSubSection(expired_section_.get());
     expired_section_->setAlwaysOnTop(true);
   }
+  SynthGuiInterface::logStartupStage("FullInterface main sections ready", __FILE__, __LINE__);
 
 #if NDEBUG && !NO_AUTH
   bool authenticated = LoadSave::authenticated();
@@ -234,7 +239,9 @@ FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_inte
   open_gl_context_.setSwapInterval(0);
   open_gl_context_.setRenderer(this);
   open_gl_context_.setComponentPaintingEnabled(false);
+  SynthGuiInterface::logStartupStage("FullInterface attaching OpenGL", __FILE__, __LINE__);
   open_gl_context_.attachTo(*this);
+  SynthGuiInterface::logStartupStage("FullInterface constructor end", __FILE__, __LINE__);
 }
 
 FullInterface::FullInterface() : SynthSection("EMPTY"), open_gl_(open_gl_context_) {

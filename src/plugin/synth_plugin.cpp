@@ -16,10 +16,12 @@
 
 #include "synth_plugin.h"
 #include "synth_editor.h"
+#include "synth_gui_interface.h"
 #include "sound_engine.h"
 #include "load_save.h"
 
 SynthPlugin::SynthPlugin() {
+  SynthGuiInterface::logStartupStage("SynthPlugin constructor begin", __FILE__, __LINE__);
   last_seconds_time_ = 0.0;
 
   int num_params = vital::Parameters::getNumParameters();
@@ -35,6 +37,7 @@ SynthPlugin::SynthPlugin() {
   }
 
   bypass_parameter_ = bridge_lookup_["bypass"];
+  SynthGuiInterface::logStartupStage("SynthPlugin constructor end", __FILE__, __LINE__);
 }
 
 SynthPlugin::~SynthPlugin() {
@@ -179,7 +182,10 @@ bool SynthPlugin::hasEditor() const {
 }
 
 AudioProcessorEditor* SynthPlugin::createEditor() {
-  return new SynthEditor(*this);
+  SynthGuiInterface::logStartupStage("SynthPlugin createEditor begin", __FILE__, __LINE__);
+  auto* editor = new SynthEditor(*this);
+  SynthGuiInterface::logStartupStage("SynthPlugin createEditor end", __FILE__, __LINE__);
+  return editor;
 }
 
 void SynthPlugin::parameterChanged(std::string name, vital::mono_float value) {

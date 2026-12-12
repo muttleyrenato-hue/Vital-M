@@ -23,15 +23,19 @@
 
 SynthEditor::SynthEditor(SynthPlugin& synth) :
     AudioProcessorEditor(&synth), SynthGuiInterface(&synth), synth_(synth), was_animating_(true) {
+  SynthGuiInterface::logStartupStage("SynthEditor constructor begin", __FILE__, __LINE__);
   static constexpr int kHeightBuffer = 50;
   
   setLookAndFeel(DefaultLookAndFeel::instance());
+  SynthGuiInterface::logStartupStage("SynthEditor look and feel ready", __FILE__, __LINE__);
 
   Authentication::create();
   gui_->reset();
+  SynthGuiInterface::logStartupStage("SynthEditor GUI reset", __FILE__, __LINE__);
   gui_->setOscilloscopeMemory(synth.getOscilloscopeMemory());
   gui_->setAudioMemory(synth.getAudioMemory());
   gui_->animate(LoadSave::shouldAnimateWidgets());
+  SynthGuiInterface::logStartupStage("SynthEditor GUI configured", __FILE__, __LINE__);
 
   constrainer_.setMinimumSize(vital::kMinWindowWidth, vital::kMinWindowHeight);
   double ratio = (1.0 * vital::kDefaultWindowWidth) / vital::kDefaultWindowHeight;
@@ -50,6 +54,7 @@ SynthEditor::SynthEditor(SynthPlugin& synth) :
   int height = std::round(window_size * vital::kDefaultWindowHeight);
   setResizable(true, true);
   setSize(width, height);
+  SynthGuiInterface::logStartupStage("SynthEditor constructor end", __FILE__, __LINE__);
 }
 
 void SynthEditor::resized() {

@@ -42,6 +42,8 @@ struct SynthGuiData {
 
 class SynthGuiInterface {
   public:
+    static void logStartupStage(const char* stage, const char* file, int line);
+
     SynthGuiInterface(SynthBase* synth, bool use_gui = true);
     virtual ~SynthGuiInterface();
 
