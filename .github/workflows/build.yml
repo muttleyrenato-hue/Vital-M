@@ -23,6 +23,7 @@ jobs:
       - name: Build VST3
         run: >-
           msbuild .\plugin\builds\vs17\Vial.sln
+          /t:"Vial - VST3:Build"
           /m
           /p:Configuration=Release
           /p:Platform=x64
