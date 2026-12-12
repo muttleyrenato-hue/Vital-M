@@ -23,6 +23,20 @@ jobs:
       - name: Build VST3
         shell: pwsh
         run: |
+          $symbolsTargets = Join-Path $env:RUNNER_TEMP "release-symbols.targets"
+          @'
+          <Project>
+            <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)' == 'Release|x64'">
+              <ClCompile>
+                <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+              </ClCompile>
+              <Link>
+                <GenerateDebugInformation>true</GenerateDebugInformation>
+              </Link>
+            </ItemDefinitionGroup>
+          </Project>
+          '@ | Set-Content -Path $symbolsTargets -Encoding ascii
+
           $solutionDirectory = (Resolve-Path .\plugin\builds\vs17).Path + "\"
           $buildProperties = @(
             "/m",
@@ -30,6 +44,7 @@ jobs:
             "/p:Platform=x64",
             "/p:PlatformToolset=v143",
             "/p:SolutionDir=$solutionDirectory",
+            "/p:ForceImportAfterCppTargets=$symbolsTargets",
             "/p:PostBuildEventUseInBuild=false"
           )
 
@@ -47,20 +62,24 @@ jobs:
         shell: pwsh
         run: |
           $outputs = @(
-            ".\plugin\builds\vs17\x64\Release\VST3\Vial.vst3"
+            ".\plugin\builds\vs17\x64\Release\VST3\Vial.vst3",
+            ".\plugin\builds\vs17\x64\Release\VST3\Vial.pdb",
+            ".\plugin\builds\vs17\x64\Release\Shared Code\Vial.pdb"
           )
           foreach ($output in $outputs) {
             if (-not (Test-Path -LiteralPath $output -PathType Leaf)) {
-              throw "Expected release build output not found: $output"
+              throw "Expected release build output or debug symbols not found: $output"
             }
           }
 
       - name: Upload VST3 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Vital-Windows-VST3-Release
+          name: Vital-Windows-VST3-Release-DebugSymbols
           path: |
             plugin/builds/vs17/x64/Release/VST3/Vial.vst3
+            plugin/builds/vs17/x64/Release/VST3/Vial.pdb
+            plugin/builds/vs17/x64/Release/Shared Code/Vial.pdb
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
