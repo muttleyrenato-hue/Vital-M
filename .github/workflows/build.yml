@@ -1,0 +1,46 @@
+name: Windows VST3
+
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build VST3
+        run: >-
+          msbuild .\plugin\builds\vs17\Vial.sln
+          /m
+          /p:Configuration=Release
+          /p:Platform=x64
+          /p:PlatformToolset=v143
+          /p:PostBuildEventUseInBuild=false
+
+      - name: Verify VST3 output
+        shell: pwsh
+        run: |
+          $plugin = ".\plugin\builds\vs17\x64\Release\VST3\Vial.vst3"
+          if (-not (Test-Path -LiteralPath $plugin -PathType Leaf)) {
+            throw "Expected VST3 output not found: $plugin"
+          }
+
+      - name: Upload VST3 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vital-Windows-VST3
+          path: plugin/builds/vs17/x64/Release/VST3/Vial.vst3
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
