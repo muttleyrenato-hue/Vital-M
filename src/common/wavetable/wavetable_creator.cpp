@@ -22,8 +22,30 @@
 #include "wave_line_source.h"
 #include "wave_source.h"
 #include "wavetable.h"
+#include "Osc2Analog.h"
 
 namespace {
+  // Feed Vital's existing oscillator pipeline cycles rendered by Osc2Analog.
+  WaveSource* createAnalogWaveSource() {
+    auto* wave_source = new WaveSource();
+    constexpr float kReferenceFrequency = 440.0f;
+    constexpr int kNumShapes = Osc2Analog::kNumWaveforms;
+
+    for (int shape = 0; shape < kNumShapes; ++shape) {
+      int position = shape * (vital::kNumOscillatorWaveFrames - 1) / (kNumShapes - 1);
+      wave_source->insertNewKeyframe(position);
+      WaveSourceKeyframe* keyframe = wave_source->getKeyframe(shape);
+      vital::WaveFrame* frame = keyframe->wave_frame();
+      Osc2Analog::renderWaveform(frame->time_domain, vital::WaveFrame::kWaveformSize,
+                                 shape, kReferenceFrequency);
+      frame->toFrequencyDomain();
+    }
+
+    wave_source->setInterpolationMode(WaveSource::kTime);
+    wave_source->setInterpolationStyle(WavetableComponent::kLinear);
+    return wave_source;
+  }
+
   int getFirstNonZeroSample(const float* audio_buffer, int num_samples) {
     for (int i = 0; i < num_samples; ++i) {
       if (audio_buffer[i])
@@ -162,9 +184,9 @@ void WavetableCreator::clear() {
 }
 
 void WavetableCreator::loadDefaultCreator() {
-  wavetable_->setName("Init");
+  wavetable_->setName("Analog");
   WavetableGroup* new_group = new WavetableGroup();
-  new_group->loadDefaultGroup();
+  new_group->addComponent(createAnalogWaveSource());
   addGroup(new_group);
 }
 
@@ -172,22 +194,10 @@ void WavetableCreator::initPredefinedWaves() {
   clear();
 
   WavetableGroup* new_group = new WavetableGroup();
-  WaveSource* wave_source = new WaveSource();
-
-  int num_shapes = vital::PredefinedWaveFrames::kNumShapes;
-  for (int i = 0; i < num_shapes; ++i) {
-    int position = (vital::kNumOscillatorWaveFrames * i) / num_shapes;
-    wave_source->insertNewKeyframe(position);
-    WaveSourceKeyframe* keyframe = wave_source->getKeyframe(i);
-
-    vital::PredefinedWaveFrames::Shape shape = static_cast<vital::PredefinedWaveFrames::Shape>(i);
-    keyframe->wave_frame()->copy(vital::PredefinedWaveFrames::getWaveFrame(shape));
-  }
-  wave_source->setInterpolationStyle(WaveSource::kNone);
+  new_group->addComponent(createAnalogWaveSource());
   full_normalize_ = false;
   remove_all_dc_ = false;
 
-  new_group->addComponent(wave_source);
   addGroup(new_group);
   render();
 }

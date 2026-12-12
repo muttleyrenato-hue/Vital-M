@@ -31,6 +31,7 @@
 #include "sallen_key_filter.cpp"
 #include "phaser_filter.cpp"
 #include "ladder_filter.cpp"
+#include "Osc2Analog.cpp"
 #include "synth_oscillator.cpp"
 #include "sample_source.cpp"
 #include "wave_frame.cpp"
