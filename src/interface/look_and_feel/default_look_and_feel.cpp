@@ -22,14 +22,14 @@
 #include "synth_section.h"
 
 DefaultLookAndFeel::DefaultLookAndFeel() {
-  setColour(PopupMenu::backgroundColourId, Colour(0xff111111));
-  setColour(PopupMenu::textColourId, Colour(0xffcccccc));
-  setColour(PopupMenu::headerTextColourId, Colour(0xffffffff));
-  setColour(PopupMenu::highlightedBackgroundColourId, Colour(0xff8458b7));
-  setColour(PopupMenu::highlightedTextColourId, Colour(0xffffffff));
-  setColour(BubbleComponent::backgroundColourId, Colour(0xff111111));
-  setColour(BubbleComponent::outlineColourId, Colour(0xff333333));
-  setColour(TooltipWindow::textColourId, Colour(0xffdddddd));
+  setColour(PopupMenu::backgroundColourId, Colour(0xff1a1918));
+  setColour(PopupMenu::textColourId, Colour(0xffedeae2));
+  setColour(PopupMenu::headerTextColourId, Colour(0xffedeae2));
+  setColour(PopupMenu::highlightedBackgroundColourId, Colour(0xffe86a17));
+  setColour(PopupMenu::highlightedTextColourId, Colour(0xffedeae2));
+  setColour(BubbleComponent::backgroundColourId, Colour(0xff1a1918));
+  setColour(BubbleComponent::outlineColourId, Colour(0xffb8b3a8));
+  setColour(TooltipWindow::textColourId, Colour(0xffedeae2));
 }
 
 void DefaultLookAndFeel::fillTextEditorBackground(Graphics& g, int width, int height, TextEditor& text_editor) {

@@ -660,6 +660,8 @@ namespace {
       "    float color_step = abs(color_step2 - color_step1);\n"
       "    gl_FragColor = alt_color * color_step + color * (1.0 - color_step);\n"
       "    gl_FragColor.a = gl_FragColor.a * alpha;\n"
+      "    float bevel = clamp(1.0 - distance_arc / max(thickness * 0.5, 1.0), 0.0, 1.0);\n"
+      "    gl_FragColor.rgb *= 0.78 + 0.22 * bevel;\n"
       "    float thumb_length = full_radius * thumb_amount;\n"
       "    float thumb_x = sin(delta_rads) * delta_center;\n"
       "    float thumb_y = cos(delta_rads) * delta_center - center_arc;\n"

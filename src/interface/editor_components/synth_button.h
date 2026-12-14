@@ -136,6 +136,7 @@ class OpenGlButtonComponent : public OpenGlComponent {
     enum ButtonStyle {
       kTextButton,
       kJustText,
+      kRockerButton,
       kPowerButton,
       kUiButton,
       kLightenButton,
@@ -170,13 +171,16 @@ class OpenGlButtonComponent : public OpenGlComponent {
     void setColors();
 
     void renderTextButton(OpenGlWrapper& open_gl, bool animate);
+    void renderRockerButton(OpenGlWrapper& open_gl, bool animate);
     void renderPowerButton(OpenGlWrapper& open_gl, bool animate);
     void renderUiButton(OpenGlWrapper& open_gl, bool animate);
     void renderLightenButton(OpenGlWrapper& open_gl, bool animate);
     void incrementHover();
 
     virtual void render(OpenGlWrapper& open_gl, bool animate) override {
-      if (style_ == kTextButton || style_ == kJustText)
+      if (style_ == kRockerButton)
+        renderRockerButton(open_gl, animate);
+      else if (style_ == kTextButton || style_ == kJustText)
         renderTextButton(open_gl, animate);
       else if (style_ == kPowerButton)
         renderPowerButton(open_gl, animate);

@@ -274,6 +274,9 @@ bool Skin::overridesValue(int section, ValueId value_id) const {
 void Skin::copyValuesToLookAndFeel(LookAndFeel* look_and_feel) const {
   look_and_feel->setColour(PopupMenu::backgroundColourId, getColor(Skin::kPopupBackground));
   look_and_feel->setColour(PopupMenu::textColourId, getColor(Skin::kBodyText));
+  look_and_feel->setColour(PopupMenu::headerTextColourId, getColor(Skin::kHeadingText));
+  look_and_feel->setColour(PopupMenu::highlightedBackgroundColourId, getColor(Skin::kPowerButtonOn));
+  look_and_feel->setColour(PopupMenu::highlightedTextColourId, getColor(Skin::kBodyText));
   look_and_feel->setColour(TooltipWindow::textColourId, getColor(Skin::kBodyText));
 
   look_and_feel->setColour(BubbleComponent::backgroundColourId, getColor(Skin::kPopupBackground));

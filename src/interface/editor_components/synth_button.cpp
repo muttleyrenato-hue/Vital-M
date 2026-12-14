@@ -64,7 +64,7 @@ void OpenGlButtonComponent::setColors() {
     return;
 
   body_color_ = button_->findColour(Skin::kBody, true);
-  if (style_ == kTextButton || style_ == kJustText) {
+  if (style_ == kTextButton || style_ == kJustText || style_ == kRockerButton) {
     on_color_ = button_->findColour(Skin::kIconButtonOn, true);
     on_pressed_color_ = button_->findColour(Skin::kIconButtonOnPressed, true);
     on_hover_color_ = button_->findColour(Skin::kIconButtonOnHover, true);
@@ -144,6 +144,58 @@ void OpenGlButtonComponent::renderTextButton(OpenGlWrapper& open_gl, bool animat
   }
   text_.setColor(active_color);
   text_.render(open_gl, animate);
+}
+
+void OpenGlButtonComponent::renderRockerButton(OpenGlWrapper& open_gl, bool animate) {
+  incrementHover();
+
+  bool is_on = button_->getToggleState() && show_on_colors_;
+  Colour face_color = is_on ? on_color_ : off_color_;
+  Colour hover_color = is_on ? on_hover_color_ : off_hover_color_;
+  if (!down_)
+    face_color = face_color.interpolatedWith(hover_color, hover_amount_);
+
+  float width = std::max(1, button_->getWidth());
+  float height = std::max(1, button_->getHeight());
+  float inset_x = std::min(4.0f / width, 0.4f);
+  float inset_y = std::min(3.0f / height, 0.4f);
+  float inner_width = 2.0f - 2.0f * inset_x;
+  float center_gap = std::min(2.0f / width, inner_width * 0.25f);
+  float face_width = (inner_width - center_gap) * 0.5f;
+  float face_height = 2.0f - 2.0f * inset_y;
+  Colour frame_color = button_->findColour(Skin::kRotaryBody, true);
+
+  background_.setRounding(2.0f);
+  background_.setQuad(0, -1.0f, -1.0f, 2.0f, 2.0f);
+  background_.setColor(frame_color);
+  background_.render(open_gl, animate);
+
+  background_.setRounding(1.0f);
+  background_.setQuad(0, -1.0f + inset_x, -1.0f + inset_y,
+                      inner_width, face_height);
+  background_.setColor(button_->findColour(Skin::kWidgetBackground, true));
+  background_.render(open_gl, animate);
+
+  Colour raised_face = face_color.interpolatedWith(Colours::white, 0.12f);
+  Colour lowered_face = face_color.darker(0.35f);
+  Colour left_face = is_on ? raised_face : lowered_face;
+  Colour right_face = is_on ? lowered_face : raised_face;
+
+  background_.setRounding(0.5f);
+  background_.setQuad(0, -1.0f + inset_x, -1.0f + inset_y,
+                      face_width, face_height);
+  background_.setColor(left_face);
+  background_.render(open_gl, animate);
+
+  background_.setQuad(0, -1.0f + inset_x + face_width + center_gap,
+                      -1.0f + inset_y, face_width, face_height);
+  background_.setColor(right_face);
+  background_.render(open_gl, animate);
+
+  if (text_.isActive()) {
+    text_.setColor(button_->findColour(Skin::kBodyText, true));
+    text_.render(open_gl, animate);
+  }
 }
 
 void OpenGlButtonComponent::renderPowerButton(OpenGlWrapper& open_gl, bool animate) {
@@ -248,6 +300,7 @@ void OpenGlToggleButton::resized() {
 }
 
 SynthButton::SynthButton(String name) : OpenGlToggleButton(name), string_lookup_(nullptr) {
+  getGlComponent()->setStyle(OpenGlButtonComponent::kRockerButton);
   if (!vital::Parameters::isParameter(name.toStdString()))
     return;
 }

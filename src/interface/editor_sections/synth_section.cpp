@@ -86,8 +86,10 @@ void SynthSection::paintHeadingText(Graphics& g) {
   }
 
   g.setColour(findColour(Skin::kHeadingText, true));
-  g.setFont(Fonts::instance()->proportional_light().withPointHeight(size_ratio_ * 14.0f));
-  g.drawText(TRANS(getName()), getTitleBounds(), Justification::centred, false);
+  g.setFont(Fonts::instance()->proportional_light()
+                .withPointHeight(size_ratio_ * 14.0f)
+                .withExtraKerningFactor(0.06f));
+  g.drawText(TRANS(getName()).toUpperCase(), getTitleBounds(), Justification::centred, false);
 }
 
 void SynthSection::paintBackground(Graphics& g) {

@@ -610,6 +610,48 @@ void SynthSlider::drawRotaryShadow(Graphics &g) {
 
     g.setColour(findColour(Skin::kRotaryBodyBorder, true));
     g.drawEllipse(ellipse.reduced(0.5f), 1.0f);
+
+    for (int i = 0; i < 24; ++i) {
+      float angle = 2.0f * vital::kPi * i / 24.0f;
+      float inner_radius = body_radius * 0.88f;
+      float outer_radius = body_radius * 0.97f;
+      g.setColour(i % 2 == 0 ? Colours::white.withAlpha(0.16f) :
+                               Colours::black.withAlpha(0.5f));
+      g.drawLine(center_x + std::sin(angle) * inner_radius,
+                 center_y + std::cos(angle) * inner_radius,
+                 center_x + std::sin(angle) * outer_radius,
+                 center_y + std::cos(angle) * outer_radius, 0.7f);
+    }
+
+    float metal_radius = body_radius * 0.58f;
+    Rectangle<float> metal(center_x - metal_radius, center_y - metal_radius,
+                           2.0f * metal_radius, 2.0f * metal_radius);
+    ColourGradient metal_gradient(Colour(0xffdedbd1), center_x - metal_radius * 0.35f,
+                                  center_y - metal_radius * 0.55f,
+                                  Colour(0xff77766f), center_x + metal_radius * 0.6f,
+                                  center_y + metal_radius * 0.65f, true);
+    metal_gradient.addColour(0.48f, Colour(0xffbdbab0));
+    g.setGradientFill(metal_gradient);
+    g.fillEllipse(metal);
+    g.setColour(Colour(0xffe6e2d7).withAlpha(0.8f));
+    g.drawEllipse(metal.reduced(0.5f), 0.8f);
+    g.setColour(Colours::black.withAlpha(0.28f));
+    g.drawEllipse(metal.reduced(2.0f), 0.7f);
+
+    float scale_radius = std::min(body_radius + 4.0f,
+                                  (std::min(getWidth(), getHeight()) - 4.0f) * 0.5f);
+    for (int i = 0; i <= 16; ++i) {
+      float angle = -kRotaryAngle + 2.0f * kRotaryAngle * i / 16.0f;
+      bool major_tick = i % 4 == 0;
+      float tick_start = scale_radius - (major_tick ? 4.0f : 2.5f);
+      float tick_end = scale_radius;
+      float tick_x = std::sin(angle);
+      float tick_y = std::cos(angle);
+      g.setColour(findColour(Skin::kHeadingText, true).withAlpha(major_tick ? 0.95f : 0.65f));
+      g.drawLine(center_x + tick_x * tick_start, center_y + tick_y * tick_start,
+                 center_x + tick_x * tick_end, center_y + tick_y * tick_end,
+                 major_tick ? 1.2f : 0.8f);
+    }
   }
 
   Path shadow_outline;
