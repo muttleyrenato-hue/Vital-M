@@ -961,12 +961,15 @@ void EnvelopeEditor::setGridPositions() {
   float little_time_chunk = big_time_chunk / kRulerDivisionSize;
 
   float width = getWidth();
+  float height = getHeight();
+  if (width <= 0.0f || height <= 0.0f)
+    return;
 
   float t = 1.0f - transition;
   float line_width = 2.0f / width;
   sub_grid_lines_.setColor(time_color_.withMultipliedAlpha(t * t));
   int sub_index = 0;
-  for (int i = 1; i * little_time_chunk < window_time_; ++i) {
+  for (int i = 1; i * little_time_chunk < window_time_ && sub_index < kMaxGridLines - 3; ++i) {
     if (i % kRulerDivisionSize) {
       float time = i * little_time_chunk;
       float x = padOpenGlX(2.0f * time / window_time_ - 1.0f);
@@ -974,11 +977,17 @@ void EnvelopeEditor::setGridPositions() {
       sub_index++;
     }
   }
+  float line_height = 2.0f / height;
+  for (int i = 0; i < 3; ++i) {
+    float y = -0.5f + i * 0.5f;
+    sub_grid_lines_.setQuad(sub_index, -1.0f, y - line_height * 0.5f, 2.0f, line_height);
+    sub_index++;
+  }
   sub_grid_lines_.setNumQuads(sub_index);
 
   int index = 0;
   grid_lines_.setColor(time_color_);
-  for (int i = 1; i * big_time_chunk < window_time_; ++i) {
+  for (int i = 1; i * big_time_chunk < window_time_ && index < kMaxGridLines; ++i) {
     float time = i * big_time_chunk;
     float x = padOpenGlX(2.0f * time / window_time_ - 1.0f);
     grid_lines_.setQuad(index, x, -1.0f, line_width, 2.0f);

@@ -38,7 +38,7 @@ class EnvelopeEditor : public OpenGlLineRenderer, public SynthSlider::SliderList
     static constexpr float kTimeDisplaySize = 0.05f;
 
     static constexpr int kRulerDivisionSize = 4;
-    static constexpr int kMaxGridLines = 36;
+    static constexpr int kMaxGridLines = 40;
     static constexpr int kMaxTimesShown = 24;
     static constexpr int kNumPointsPerSection = 98;
     static constexpr int kNumSections = 4;

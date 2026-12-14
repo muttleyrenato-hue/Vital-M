@@ -264,6 +264,17 @@ void FilterResponse::destroy(OpenGlWrapper& open_gl) {
 void FilterResponse::paintBackground(Graphics& g) {
   g.fillAll(findColour(Skin::kWidgetBackground, true));
 
+  Colour grid_color = findColour(Skin::kWidgetPrimary1, true).withAlpha(0.14f);
+  g.setColour(grid_color);
+  for (int i = 1; i < 4; ++i) {
+    float x = getWidth() * i / 4.0f;
+    float y = getHeight() * i / 4.0f;
+    g.drawVerticalLine(std::round(x), 0.0f, getHeight());
+    g.drawHorizontalLine(std::round(y), 0.0f, getWidth());
+  }
+  g.setColour(grid_color.withAlpha(0.22f));
+  g.drawHorizontalLine(std::round(getHeight() * 0.5f), 0.0f, getWidth());
+
   line_left_color_ = findColour(Skin::kWidgetPrimary1, true);
   line_right_color_ = findColour(Skin::kWidgetPrimary2, true);
   line_disabled_color_ = findColour(Skin::kWidgetPrimaryDisabled, true);

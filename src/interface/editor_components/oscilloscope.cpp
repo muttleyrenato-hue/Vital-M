@@ -30,6 +30,23 @@ Oscilloscope::Oscilloscope() : OpenGlLineRenderer(kResolution) {
 
 Oscilloscope::~Oscilloscope() { }
 
+void Oscilloscope::paintBackground(Graphics& g) {
+  OpenGlComponent::paintBackground(g);
+
+  Colour grid_color = findColour(Skin::kWidgetPrimary1, true).withAlpha(0.14f);
+  g.setColour(grid_color);
+  for (int i = 1; i < 4; ++i) {
+    float x = getWidth() * i / 4.0f;
+    float y = getHeight() * i / 4.0f;
+    g.drawVerticalLine(std::round(x), 0.0f, getHeight());
+    g.drawHorizontalLine(std::round(y), 0.0f, getWidth());
+  }
+
+  g.setColour(grid_color.withAlpha(0.22f));
+  g.drawVerticalLine(std::round(getWidth() * 0.5f), 0.0f, getHeight());
+  g.drawHorizontalLine(std::round(getHeight() * 0.5f), 0.0f, getWidth());
+}
+
 void Oscilloscope::drawWaveform(OpenGlWrapper& open_gl, int index) {
   float y_adjust = getHeight() / 2.0f;
   float width = getWidth();

@@ -593,8 +593,11 @@ void SynthSlider::drawRotaryShadow(Graphics &g) {
     if (shadow_width > 0.0f) {
       Colour transparent_shadow = shadow_color.withAlpha(0.0f);
       float shadow_radius = body_radius + shadow_width;
-      ColourGradient shadow_gradient(shadow_color, center_x, center_y + shadow_offset,
-                                     transparent_shadow, center_x - shadow_radius, center_y + shadow_offset, true);
+      float shadow_center_x = center_x + shadow_offset * 0.65f;
+      float shadow_center_y = center_y + shadow_offset;
+      ColourGradient shadow_gradient(shadow_color, shadow_center_x, shadow_center_y,
+                                     transparent_shadow, shadow_center_x - shadow_radius,
+                                     shadow_center_y, true);
       float shadow_start = std::max(0.0f, (body_radius - std::abs(shadow_offset))) / shadow_radius;
       shadow_gradient.addColour(shadow_start, shadow_color);
       shadow_gradient.addColour(1.0f - (1.0f - shadow_start) * 0.75f, shadow_color.withMultipliedAlpha(0.5625f));
@@ -626,17 +629,29 @@ void SynthSlider::drawRotaryShadow(Graphics &g) {
     float metal_radius = body_radius * 0.58f;
     Rectangle<float> metal(center_x - metal_radius, center_y - metal_radius,
                            2.0f * metal_radius, 2.0f * metal_radius);
-    ColourGradient metal_gradient(Colour(0xffdedbd1), center_x - metal_radius * 0.35f,
-                                  center_y - metal_radius * 0.55f,
-                                  Colour(0xff77766f), center_x + metal_radius * 0.6f,
-                                  center_y + metal_radius * 0.65f, true);
-    metal_gradient.addColour(0.48f, Colour(0xffbdbab0));
-    g.setGradientFill(metal_gradient);
+    static const Colour metal_light(0xffeae6df);
+    static const Colour metal_mid(0xffbdbab0);
+    static const Colour metal_dark(0xff9a958c);
+    const Colour quadrant_colors[] = { metal_dark, metal_light, metal_dark, metal_light };
+    Path metal_quadrant;
+    for (int quadrant = 0; quadrant < 4; ++quadrant) {
+      metal_quadrant.clear();
+      metal_quadrant.addPieSegment(metal, quadrant * vital::kPi * 0.5f,
+                                   (quadrant + 1) * vital::kPi * 0.5f, 0.0f);
+      g.setColour(quadrant_colors[quadrant]);
+      g.fillPath(metal_quadrant);
+    }
+
+    ColourGradient metal_sheen(metal_light.withAlpha(0.75f), center_x - metal_radius * 0.5f,
+                               center_y - metal_radius * 0.65f, metal_dark.withAlpha(0.25f),
+                               center_x + metal_radius * 0.55f, center_y + metal_radius * 0.6f, true);
+    metal_sheen.addColour(0.48f, metal_mid.withAlpha(0.42f));
+    g.setGradientFill(metal_sheen);
     g.fillEllipse(metal);
     g.setColour(Colour(0xffe6e2d7).withAlpha(0.8f));
-    g.drawEllipse(metal.reduced(0.5f), 0.8f);
-    g.setColour(Colours::black.withAlpha(0.28f));
-    g.drawEllipse(metal.reduced(2.0f), 0.7f);
+    g.drawEllipse(metal.reduced(0.35f), 1.0f);
+    g.setColour(Colour(0xff5d5a54).withAlpha(0.7f));
+    g.drawEllipse(metal.reduced(1.7f), 0.8f);
 
     float scale_radius = std::min(body_radius + 4.0f,
                                   (std::min(getWidth(), getHeight()) - 4.0f) * 0.5f);

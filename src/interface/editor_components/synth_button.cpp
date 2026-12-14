@@ -198,31 +198,6 @@ void OpenGlButtonComponent::renderRockerButton(OpenGlWrapper& open_gl, bool anim
   }
 }
 
-void OpenGlButtonComponent::renderPowerButton(OpenGlWrapper& open_gl, bool animate) {
-  static constexpr float kPowerRadius = 0.45f;
-  static constexpr float kPowerHoverRadius = 0.65f;
-
-  if (button_->getToggleState())
-    background_.setColor(on_color_);
-  else
-    background_.setColor(off_color_);
-
-  background_.setQuad(0, -kPowerRadius, -kPowerRadius, 2.0f * kPowerRadius, 2.0f * kPowerRadius);
-  background_.render(open_gl, animate);
-
-  incrementHover();
-
-  background_.setQuad(0, -kPowerHoverRadius, -kPowerHoverRadius, 2.0f * kPowerHoverRadius, 2.0f * kPowerHoverRadius);
-  if (down_) {
-    background_.setColor(on_pressed_color_);
-    background_.render(open_gl, animate);
-  }
-  else if (hover_amount_) {
-    background_.setColor(on_hover_color_.withMultipliedAlpha(hover_amount_));
-    background_.render(open_gl, animate);
-  }
-}
-
 void OpenGlButtonComponent::renderUiButton(OpenGlWrapper& open_gl, bool animate) {
   bool enabled = button_->isEnabled();
   incrementHover();

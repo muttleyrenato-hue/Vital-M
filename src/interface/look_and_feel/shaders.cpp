@@ -599,6 +599,21 @@ namespace {
       "    gl_FragColor.a = color.a * alpha;\n"
       "}\n";
 
+  const char* kRockerFragmentShader =
+      "uniform " MEDIUMP " vec4 color;\n"
+      "varying " MEDIUMP " vec2 dimensions_out;\n"
+      "varying " MEDIUMP " vec2 coordinates_out;\n"
+      "uniform " MEDIUMP " float rounding;\n"
+      "void main() {\n"
+      "    vec2 center_offset = abs(coordinates_out) * dimensions_out - dimensions_out;\n"
+      "    float delta_center = length(max(center_offset + vec2(rounding, rounding), vec2(0.0, 0.0)));\n"
+      "    float alpha = clamp((rounding - delta_center) * 0.5 + 0.5, 0.0, 1.0);\n"
+      "    float top_bevel = 1.0 - clamp(coordinates_out.y * dimensions_out.y / 1.5, 0.0, 1.0);\n"
+      "    float bottom_bevel = clamp((coordinates_out.y * dimensions_out.y - dimensions_out.y + 1.5) / 1.5, 0.0, 1.0);\n"
+      "    float light = 1.0 - 0.22 * coordinates_out.y + 0.16 * top_bevel - 0.18 * bottom_bevel;\n"
+      "    gl_FragColor = vec4(color.rgb * light, color.a * alpha);\n"
+      "}\n";
+
   const char* kDiamondFragmentShader =
       "uniform " MEDIUMP " vec4 color;\n"
       "uniform " MEDIUMP " vec4 alt_color;\n"
@@ -1066,6 +1081,8 @@ const char* Shaders::getFragmentShader(FragmentShader shader) {
       return kRoundedCornerFragmentShader;
     case kRoundedRectangleFragment:
       return kRoundedRectangleFragmentShader;
+    case kRockerFragment:
+      return kRockerFragmentShader;
     case kRoundedRectangleBorderFragment:
       return kRoundedRectangleBorderFragmentShader;
     case kRotarySliderFragment:

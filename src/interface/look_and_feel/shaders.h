@@ -60,6 +60,7 @@ class Shaders {
       kDiamondFragment,
       kRoundedCornerFragment,
       kRoundedRectangleFragment,
+      kRockerFragment,
       kRoundedRectangleBorderFragment,
       kRotarySliderFragment,
       kRotaryModulationFragment,

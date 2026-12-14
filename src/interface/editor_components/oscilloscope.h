@@ -28,6 +28,7 @@ class Oscilloscope : public OpenGlLineRenderer {
     Oscilloscope();
     virtual ~Oscilloscope();
 
+    void paintBackground(Graphics& g) override;
     void drawWaveform(OpenGlWrapper& open_gl, int index);
     void render(OpenGlWrapper& open_gl, bool animate) override;
     void setOscilloscopeMemory(const vital::poly_float* memory) { memory_ = memory; }
