@@ -63,6 +63,7 @@ class FullInterface : public SynthSection, public AuthenticationSection::Listene
     FullInterface();
     virtual ~FullInterface();
 
+    void attachOpenGl();
     void setOscilloscopeMemory(const vital::poly_float* memory);
     void setAudioMemory(const vital::StereoMemory* memory);
 

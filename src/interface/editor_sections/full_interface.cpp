@@ -239,9 +239,16 @@ FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_inte
   open_gl_context_.setSwapInterval(0);
   open_gl_context_.setRenderer(this);
   open_gl_context_.setComponentPaintingEnabled(false);
+  SynthGuiInterface::logStartupStage("FullInterface ready for OpenGL attachment", __FILE__, __LINE__);
+}
+
+void FullInterface::attachOpenGl() {
+  if (open_gl_context_.getTargetComponent() == this)
+    return;
+
   SynthGuiInterface::logStartupStage("FullInterface attaching OpenGL", __FILE__, __LINE__);
   open_gl_context_.attachTo(*this);
-  SynthGuiInterface::logStartupStage("FullInterface constructor end", __FILE__, __LINE__);
+  SynthGuiInterface::logStartupStage("FullInterface OpenGL attachment requested", __FILE__, __LINE__);
 }
 
 FullInterface::FullInterface() : SynthSection("EMPTY"), open_gl_(open_gl_context_) {

@@ -54,6 +54,7 @@ SynthEditor::SynthEditor(SynthPlugin& synth) :
   int height = std::round(window_size * vital::kDefaultWindowHeight);
   setResizable(true, true);
   setSize(width, height);
+  gui_->attachOpenGl();
   SynthGuiInterface::logStartupStage("SynthEditor constructor end", __FILE__, __LINE__);
 }
 
