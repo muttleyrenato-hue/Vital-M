@@ -36,15 +36,18 @@ PortamentoSection::PortamentoSection(String name) : SynthSection(name) {
   portamento_scale_ = std::make_unique<SynthButton>("portamento_scale");
   addButton(portamento_scale_.get());
   portamento_scale_->setButtonText("OCTAVE SCALE");
+  portamento_scale_->setHardwareButton();
   portamento_scale_->setLookAndFeel(TextLookAndFeel::instance());
 
   portamento_force_ = std::make_unique<SynthButton>("portamento_force");
   addButton(portamento_force_.get());
   portamento_force_->setButtonText("ALWAYS GLIDE");
+  portamento_force_->setHardwareButton();
   portamento_force_->setLookAndFeel(TextLookAndFeel::instance());
 
   legato_ = std::make_unique<SynthButton>("legato");
   legato_->setButtonText("LEGATO");
+  legato_->setHardwareButton();
   addButton(legato_.get());
   legato_->setLookAndFeel(TextLookAndFeel::instance());
 

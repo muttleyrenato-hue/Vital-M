@@ -222,11 +222,13 @@ RandomSection::RandomSection(String name, std::string value_prepend,
   stereo_ = std::make_unique<SynthButton>(value_prepend + "_stereo");
   addButton(stereo_.get());
   stereo_->setButtonText("STEREO");
+  stereo_->setHardwareButton();
   stereo_->setLookAndFeel(TextLookAndFeel::instance());
 
   sync_type_ = std::make_unique<SynthButton>(value_prepend + "_sync_type");
   addButton(sync_type_.get());
   sync_type_->setButtonText("SYNC");
+  sync_type_->setHardwareButton();
   sync_type_->setLookAndFeel(TextLookAndFeel::instance());
 
   setSkinOverride(Skin::kRandomLfo);

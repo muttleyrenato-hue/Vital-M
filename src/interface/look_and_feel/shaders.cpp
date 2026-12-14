@@ -560,6 +560,15 @@ namespace {
       "    gl_FragColor.a = color.a * alpha;\n"
       "}\n";
 
+  const char* kRadialGlowFragmentShader =
+      "uniform " MEDIUMP " vec4 color;\n"
+      "varying " MEDIUMP " vec2 coordinates_out;\n"
+      "void main() {\n"
+      "    float radius_squared = dot(coordinates_out, coordinates_out);\n"
+      "    gl_FragColor = color;\n"
+      "    gl_FragColor.a = color.a * exp(-5.0 * radius_squared);\n"
+      "}\n";
+
   const char* kRingFragmentShader =
       "uniform " MEDIUMP " vec4 color;\n"
       "uniform " MEDIUMP " vec4 alt_color;\n"
@@ -1073,6 +1082,8 @@ const char* Shaders::getFragmentShader(FragmentShader shader) {
       return kFadeSquareFragmentShader;
     case kCircleFragment:
       return kCircleFragmentShader;
+    case kRadialGlowFragment:
+      return kRadialGlowFragmentShader;
     case kRingFragment:
       return kRingFragmentShader;
     case kDiamondFragment:

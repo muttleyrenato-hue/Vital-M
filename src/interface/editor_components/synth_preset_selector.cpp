@@ -385,6 +385,10 @@ void SynthPresetSelector::signIn() {
 }
 
 void SynthPresetSelector::openSkinDesigner() {
+  const Displays::Display* display = Desktop::getInstance().getDisplays().getPrimaryDisplay();
+  if (display == nullptr)
+    return;
+
   skin_designer_.deleteAndZero();
   SkinDesigner* skin_designer = new SkinDesigner(full_skin_.get(), findParentComponentOfClass<FullInterface>());
   RectanglePlacement placement(RectanglePlacement::xLeft |
@@ -392,7 +396,7 @@ void SynthPresetSelector::openSkinDesigner() {
                                RectanglePlacement::doNotResize);
 
   Rectangle<int> area(0, 0, 700, 800);
-  Rectangle<int> bounds = Desktop::getInstance().getDisplays().getMainDisplay().userArea.reduced(20);
+  Rectangle<int> bounds = display->userArea.reduced(20);
   Rectangle<int> bounds_result(placement.appliedTo(area, bounds));
 
   skin_designer->setBounds(bounds_result);

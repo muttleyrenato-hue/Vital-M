@@ -214,6 +214,7 @@ FilterSection::FilterSection(int index, const vital::output_map& mono_modulation
   addOpenGlComponent(osc1_input_->getGlComponent());
   osc1_input_->addListener(this);
   osc1_input_->setText("OSC1");
+  osc1_input_->setHardwareButton();
   osc1_input_->setLookAndFeel(TextLookAndFeel::instance());
 
   osc2_input_ = std::make_unique<OpenGlToggleButton>("OSC2");
@@ -221,6 +222,7 @@ FilterSection::FilterSection(int index, const vital::output_map& mono_modulation
   addOpenGlComponent(osc2_input_->getGlComponent());
   osc2_input_->addListener(this);
   osc2_input_->setText("OSC2");
+  osc2_input_->setHardwareButton();
   osc2_input_->setLookAndFeel(TextLookAndFeel::instance());
 
   osc3_input_ = std::make_unique<OpenGlToggleButton>("OSC3");
@@ -228,6 +230,7 @@ FilterSection::FilterSection(int index, const vital::output_map& mono_modulation
   addOpenGlComponent(osc3_input_->getGlComponent());
   osc3_input_->addListener(this);
   osc3_input_->setText("OSC3");
+  osc3_input_->setHardwareButton();
   osc3_input_->setLookAndFeel(TextLookAndFeel::instance());
 
   sample_input_ = std::make_unique<OpenGlToggleButton>("SMP");
@@ -235,11 +238,13 @@ FilterSection::FilterSection(int index, const vital::output_map& mono_modulation
   addOpenGlComponent(sample_input_->getGlComponent());
   sample_input_->addListener(this);
   sample_input_->setText("SMP");
+  sample_input_->setHardwareButton();
   sample_input_->setLookAndFeel(TextLookAndFeel::instance());
 
   filter_input_ = std::make_unique<SynthButton>("filter_" + number + "_filter_input");
   addButton(filter_input_.get());
   filter_input_->setText(String("FIL") + String(3 - index));
+  filter_input_->setHardwareButton();
   filter_input_->setLookAndFeel(TextLookAndFeel::instance());
   specify_input_ = true;
 

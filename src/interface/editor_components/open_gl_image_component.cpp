@@ -35,7 +35,11 @@ void OpenGlImageComponent::redrawImage(bool force) {
 
   Component* component = component_ ? component_ : this;
 
-  int pixel_scale = Desktop::getInstance().getDisplays().findDisplayForPoint(getScreenPosition()).scale;
+  const Displays::Display* display = Desktop::getInstance().getDisplays().getDisplayForPoint(getScreenPosition());
+  if (display == nullptr)
+    return;
+
+  int pixel_scale = display->scale;
   int width = component->getWidth() * pixel_scale;
   int height = component->getHeight() * pixel_scale;
   if (width <= 0 || height <= 0)

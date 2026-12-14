@@ -64,7 +64,7 @@ void OpenGlButtonComponent::setColors() {
     return;
 
   body_color_ = button_->findColour(Skin::kBody, true);
-  if (style_ == kTextButton || style_ == kJustText || style_ == kRockerButton) {
+  if (style_ == kTextButton || style_ == kJustText || style_ == kHardwareButton || style_ == kRockerButton) {
     on_color_ = button_->findColour(Skin::kIconButtonOn, true);
     on_pressed_color_ = button_->findColour(Skin::kIconButtonOnPressed, true);
     on_hover_color_ = button_->findColour(Skin::kIconButtonOnHover, true);
@@ -198,6 +198,93 @@ void OpenGlButtonComponent::renderRockerButton(OpenGlWrapper& open_gl, bool anim
   }
 }
 
+void OpenGlButtonComponent::renderHardwareButton(OpenGlWrapper& open_gl, bool animate) {
+  incrementHover();
+
+  bool is_on = button_->getToggleState() && show_on_colors_;
+  Colour face_color = is_on ? Colour(0xff2b241e) : Colour(0xff1c1b1a);
+  if (!down_)
+    face_color = face_color.interpolatedWith(Colour(0xff39332c), hover_amount_ * 0.35f);
+
+  float width = std::max(1, button_->getWidth());
+  float height = std::max(1, button_->getHeight());
+  float inset_x = std::min(2.0f / width, 0.3f);
+  float inset_y = std::min(2.0f / height, 0.3f);
+
+  background_.setQuad(0, -1.0f, -1.0f, 2.0f, 2.0f);
+  background_.setRounding(2.0f);
+  background_.setColor(Colour(0xff100f0e));
+  background_.render(open_gl, animate);
+
+  background_.setQuad(0, -1.0f + inset_x, -1.0f + inset_y,
+                      2.0f - 2.0f * inset_x, 2.0f - 2.0f * inset_y);
+  background_.setRounding(1.5f);
+  background_.setColor(face_color);
+  background_.render(open_gl, animate);
+
+  float accent_width = std::min(4.0f / width, 0.16f);
+  float accent_inset_x = 2.0f / width;
+  float accent_inset_y = 4.0f / height;
+  Colour accent = is_on ? Colour(0xfff27d26) : Colour(0xff3b82b6);
+  if (down_)
+    accent = accent.darker(0.25f);
+  background_.setQuad(0, -1.0f + accent_inset_x, -1.0f + accent_inset_y,
+                      accent_width, 2.0f - 2.0f * accent_inset_y);
+  background_.setRounding(0.75f);
+  background_.setColor(accent);
+  background_.render(open_gl, animate);
+
+  if (text_.isActive()) {
+    text_.setColor(Colour(0xfff2efe9));
+    text_.render(open_gl, animate);
+  }
+}
+
+void OpenGlButtonComponent::renderPowerButton(OpenGlWrapper& open_gl, bool animate) {
+  incrementHover();
+
+  float width = std::max(1, button_->getWidth());
+  float height = std::max(1, button_->getHeight());
+  float radius = std::min(width, height) * 0.2f;
+  float radius_x = 2.0f * radius / width;
+  float radius_y = 2.0f * radius / height;
+  auto setCircle = [this, radius_x, radius_y](OpenGlQuad& quad, float scale, float x, float y) {
+    float scaled_x = radius_x * scale;
+    float scaled_y = radius_y * scale;
+    quad.setQuad(0, x - scaled_x, y - scaled_y, 2.0f * scaled_x, 2.0f * scaled_y);
+  };
+  constexpr float kCenter = 0.0f;
+  bool is_on = button_->getToggleState() && show_on_colors_;
+
+  if (is_on) {
+    setCircle(glow_, 1.0f, kCenter, kCenter);
+    glow_.setColor(Colour(0xffff7a1a).withAlpha(0.42f + hover_amount_ * 0.18f));
+    glow_.render(open_gl, animate);
+  }
+
+  setCircle(background_, 0.82f, kCenter, kCenter);
+  background_.setColor(Colour(0xff121110));
+  background_.render(open_gl, animate);
+
+  setCircle(background_, 0.72f, kCenter, kCenter);
+  background_.setColor(Colour(0xff62584c));
+  background_.render(open_gl, animate);
+
+  setCircle(background_, 0.61f, kCenter, kCenter);
+  background_.setColor(is_on ? Colour(0xff54270e) : Colour(0xff2a2826));
+  background_.render(open_gl, animate);
+
+  if (is_on) {
+    setCircle(background_, 0.46f, kCenter, kCenter);
+    background_.setColor(Colour(0xffff7a1a));
+    background_.render(open_gl, animate);
+
+    setCircle(background_, 0.09f, -radius_x * 0.16f, radius_y * 0.16f);
+    background_.setColor(Colour(0xfff2efe9).withAlpha(0.9f));
+    background_.render(open_gl, animate);
+  }
+}
+
 void OpenGlButtonComponent::renderUiButton(OpenGlWrapper& open_gl, bool animate) {
   bool enabled = button_->isEnabled();
   incrementHover();
@@ -270,6 +357,8 @@ void OpenGlToggleButton::resized() {
     }
     else
       getGlComponent()->text().setTextSize(section->findValue(Skin::kButtonFontSize));
+    if (getGlComponent()->style() == OpenGlButtonComponent::kHardwareButton)
+      getGlComponent()->text().setFontType(PlainTextComponent::kLight);
     button_component_.setColors();
   }
 }

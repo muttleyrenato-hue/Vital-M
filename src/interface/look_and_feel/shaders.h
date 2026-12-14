@@ -56,6 +56,7 @@ class Shaders {
       kColorFragment,
       kFadeSquareFragment,
       kCircleFragment,
+      kRadialGlowFragment,
       kRingFragment,
       kDiamondFragment,
       kRoundedCornerFragment,

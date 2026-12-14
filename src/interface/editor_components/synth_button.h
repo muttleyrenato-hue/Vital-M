@@ -136,6 +136,7 @@ class OpenGlButtonComponent : public OpenGlComponent {
     enum ButtonStyle {
       kTextButton,
       kJustText,
+      kHardwareButton,
       kRockerButton,
       kPowerButton,
       kUiButton,
@@ -146,10 +147,12 @@ class OpenGlButtonComponent : public OpenGlComponent {
     OpenGlButtonComponent(Button* button) : style_(kTextButton), button_(button),
                                             show_on_colors_(true), primary_ui_button_(false),
                                             down_(false), hover_(false), hover_amount_(0.0f),
-                                            background_(Shaders::kRoundedRectangleFragment), text_("text", "") {
+                                            background_(Shaders::kRoundedRectangleFragment),
+                                            glow_(Shaders::kRadialGlowFragment), text_("text", "") {
       background_.setTargetComponent(button);
       background_.setColor(Colours::orange);
       background_.setQuad(0, -1.0f, -1.0f, 2.0f, 2.0f);
+      glow_.setTargetComponent(button);
 
       addChildComponent(text_);
       text_.setActive(false);
@@ -159,10 +162,14 @@ class OpenGlButtonComponent : public OpenGlComponent {
     }
 
     virtual void init(OpenGlWrapper& open_gl) override {
-      if (style_ == kPowerButton || style_ == kRockerButton)
+      if (style_ == kPowerButton)
+        background_.setFragmentShader(Shaders::kCircleFragment);
+      else if (style_ == kHardwareButton || style_ == kRockerButton)
         background_.setFragmentShader(Shaders::kRockerFragment);
 
       background_.init(open_gl);
+      if (style_ == kPowerButton)
+        glow_.init(open_gl);
       text_.init(open_gl);
 
       setColors();
@@ -171,13 +178,19 @@ class OpenGlButtonComponent : public OpenGlComponent {
     void setColors();
 
     void renderTextButton(OpenGlWrapper& open_gl, bool animate);
+    void renderHardwareButton(OpenGlWrapper& open_gl, bool animate);
     void renderRockerButton(OpenGlWrapper& open_gl, bool animate);
+    void renderPowerButton(OpenGlWrapper& open_gl, bool animate);
     void renderUiButton(OpenGlWrapper& open_gl, bool animate);
     void renderLightenButton(OpenGlWrapper& open_gl, bool animate);
     void incrementHover();
 
     virtual void render(OpenGlWrapper& open_gl, bool animate) override {
-      if (style_ == kRockerButton || style_ == kPowerButton)
+      if (style_ == kPowerButton)
+        renderPowerButton(open_gl, animate);
+      else if (style_ == kHardwareButton)
+        renderHardwareButton(open_gl, animate);
+      else if (style_ == kRockerButton)
         renderRockerButton(open_gl, animate);
       else if (style_ == kTextButton || style_ == kJustText)
         renderTextButton(open_gl, animate);
@@ -200,6 +213,8 @@ class OpenGlButtonComponent : public OpenGlComponent {
 
     virtual void destroy(OpenGlWrapper& open_gl) override {
       background_.destroy(open_gl);
+      if (style_ == kPowerButton)
+        glow_.destroy(open_gl);
       text_.destroy(open_gl);
     }
 
@@ -223,6 +238,7 @@ class OpenGlButtonComponent : public OpenGlComponent {
     bool hover_;
     float hover_amount_;
     OpenGlQuad background_;
+    OpenGlQuad glow_;
     PlainTextComponent text_;
 
     Colour on_color_;
@@ -255,6 +271,11 @@ class OpenGlToggleButton : public ToggleButton {
 
     void setPowerButton() {
       button_component_.setStyle(OpenGlButtonComponent::kPowerButton);
+    }
+
+    void setHardwareButton() {
+      button_component_.setStyle(OpenGlButtonComponent::kHardwareButton);
+      button_component_.text().setFontType(PlainTextComponent::kLight);
     }
 
     void setNoBackground() {

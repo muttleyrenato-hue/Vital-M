@@ -614,44 +614,30 @@ void SynthSlider::drawRotaryShadow(Graphics &g) {
     g.setColour(findColour(Skin::kRotaryBodyBorder, true));
     g.drawEllipse(ellipse.reduced(0.5f), 1.0f);
 
-    for (int i = 0; i < 24; ++i) {
-      float angle = 2.0f * vital::kPi * i / 24.0f;
-      float inner_radius = body_radius * 0.88f;
-      float outer_radius = body_radius * 0.97f;
-      g.setColour(i % 2 == 0 ? Colours::white.withAlpha(0.16f) :
-                               Colours::black.withAlpha(0.5f));
-      g.drawLine(center_x + std::sin(angle) * inner_radius,
-                 center_y + std::cos(angle) * inner_radius,
-                 center_x + std::sin(angle) * outer_radius,
-                 center_y + std::cos(angle) * outer_radius, 0.7f);
-    }
-
     float metal_radius = body_radius * 0.58f;
     Rectangle<float> metal(center_x - metal_radius, center_y - metal_radius,
                            2.0f * metal_radius, 2.0f * metal_radius);
-    static const Colour metal_light(0xffeae6df);
-    static const Colour metal_mid(0xffbdbab0);
-    static const Colour metal_dark(0xff9a958c);
-    const Colour quadrant_colors[] = { metal_dark, metal_light, metal_dark, metal_light };
-    Path metal_quadrant;
-    for (int quadrant = 0; quadrant < 4; ++quadrant) {
-      metal_quadrant.clear();
-      metal_quadrant.addPieSegment(metal, quadrant * vital::kPi * 0.5f,
-                                   (quadrant + 1) * vital::kPi * 0.5f, 0.0f);
-      g.setColour(quadrant_colors[quadrant]);
-      g.fillPath(metal_quadrant);
-    }
-
-    ColourGradient metal_sheen(metal_light.withAlpha(0.75f), center_x - metal_radius * 0.5f,
-                               center_y - metal_radius * 0.65f, metal_dark.withAlpha(0.25f),
-                               center_x + metal_radius * 0.55f, center_y + metal_radius * 0.6f, true);
-    metal_sheen.addColour(0.48f, metal_mid.withAlpha(0.42f));
+    static const Colour metal_light(0xffe6e2d9);
+    static const Colour metal_mid(0xffbcb8ae);
+    static const Colour metal_dark(0xff89857d);
+    ColourGradient metal_sheen(metal_light, center_x - metal_radius * 0.55f,
+                               center_y - metal_radius * 0.65f,
+                               metal_dark, center_x + metal_radius * 0.6f,
+                               center_y + metal_radius * 0.65f, false);
+    metal_sheen.addColour(0.42f, metal_mid);
+    metal_sheen.addColour(0.72f, Colour(0xffa19d94));
     g.setGradientFill(metal_sheen);
     g.fillEllipse(metal);
     g.setColour(Colour(0xffe6e2d7).withAlpha(0.8f));
     g.drawEllipse(metal.reduced(0.35f), 1.0f);
     g.setColour(Colour(0xff5d5a54).withAlpha(0.7f));
     g.drawEllipse(metal.reduced(1.7f), 0.8f);
+
+    float value_angle = -kRotaryAngle + 2.0f * kRotaryAngle * valueToProportionOfLength(getValue());
+    g.setColour(Colour(0xfff27d26));
+    g.drawLine(center_x, center_y,
+               center_x + std::sin(value_angle) * metal_radius * 0.82f,
+               center_y + std::cos(value_angle) * metal_radius * 0.82f, 1.8f);
 
     float scale_radius = std::min(body_radius + 4.0f,
                                   (std::min(getWidth(), getHeight()) - 4.0f) * 0.5f);
@@ -662,10 +648,10 @@ void SynthSlider::drawRotaryShadow(Graphics &g) {
       float tick_end = scale_radius;
       float tick_x = std::sin(angle);
       float tick_y = std::cos(angle);
-      g.setColour(findColour(Skin::kHeadingText, true).withAlpha(major_tick ? 0.95f : 0.65f));
+      g.setColour(Colour(0xffa9a49a).withAlpha(major_tick ? 0.8f : 0.55f));
       g.drawLine(center_x + tick_x * tick_start, center_y + tick_y * tick_start,
                  center_x + tick_x * tick_end, center_y + tick_y * tick_end,
-                 major_tick ? 1.2f : 0.8f);
+                 1.0f);
     }
   }
 

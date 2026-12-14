@@ -207,14 +207,16 @@ void SynthGuiInterface::setGuiSize(float scale) {
     return;
 
   Point<int> position = gui_->getScreenBounds().getCentre();
-  const Displays::Display& display = Desktop::getInstance().getDisplays().findDisplayForPoint(position);
+  const Displays::Display* display = Desktop::getInstance().getDisplays().getDisplayForPoint(position);
+  if (display == nullptr)
+    return;
 
   Rectangle<int> display_area = Desktop::getInstance().getDisplays().getTotalBounds(true);
   ComponentPeer* peer = gui_->getPeer();
   if (peer)
     peer->getFrameSize().subtractFrom(display_area);
 
-  float window_size = scale / display.scale;
+  float window_size = scale / display->scale;
   window_size = std::min(window_size, display_area.getWidth() * 1.0f / vital::kDefaultWindowWidth);
   window_size = std::min(window_size, display_area.getHeight() * 1.0f / vital::kDefaultWindowHeight);
   LoadSave::saveWindowSize(window_size);
