@@ -51,6 +51,7 @@ class ModulationInterface  : public SynthSection, public ModulationTabSelector::
   private:
     std::unique_ptr<EnvelopeSection> envelopes_[vital::kNumEnvelopes];
     std::unique_ptr<ModulationTabSelector> envelope_tab_selector_;
+    int second_envelope_index_ = 1;
 
     std::unique_ptr<LfoSection> lfos_[vital::kNumLfos];
     std::unique_ptr<ModulationTabSelector> lfo_tab_selector_;

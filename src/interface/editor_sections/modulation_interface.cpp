@@ -45,7 +45,7 @@ ModulationInterface::ModulationInterface(SynthGuiData* synth_data) : SynthSectio
     envelopes_[i] = std::make_unique<EnvelopeSection>("ENVELOPE " + string_num, prefix,
                                                       synth_data->mono_modulations, synth_data->poly_modulations);
     addSubSection(envelopes_[i].get());
-    envelopes_[i]->setVisible(i == 0);
+    envelopes_[i]->setVisible(i == 0 || i == second_envelope_index_);
   }
 
   envelope_tab_selector_ = std::make_unique<ModulationTabSelector>("env", vital::kNumEnvelopes);
@@ -128,6 +128,13 @@ void ModulationInterface::paintBackground(Graphics& g) {
   paintBody(g, random_bounds);
 
   paintChildrenBackgrounds(g);
+
+  // Silkscreen divider between the two envelope strips.
+  g.setColour(findColour(Skin::kBorder, true));
+  int divider_padding = static_cast<int>(getPadding());
+  g.fillRect(envelopes_[1]->getX(), envelopes_[1]->getY() + divider_padding,
+             1, envelopes_[1]->getHeight() - 2 * divider_padding);
+
   g.saveState();
   int tabs_right = lfo_tab_selector_->getRight();
   g.reduceClipRegion(tabs_right, 0, getWidth() - tabs_right, getHeight());
@@ -139,7 +146,7 @@ void ModulationInterface::paintBackground(Graphics& g) {
 
 void ModulationInterface::paintBackgroundShadow(Graphics& g) {
   paintTabShadow(g, envelope_tab_selector_->getBounds());
-  paintTabShadow(g, envelopes_[0]->getBounds());
+  paintTabShadow(g, envelopes_[0]->getBounds().getUnion(envelopes_[1]->getBounds()));
   paintTabShadow(g, lfo_tab_selector_->getBounds());
   paintTabShadow(g, lfos_[0]->getBounds());
   paintTabShadow(g, random_tab_selector_->getBounds());
@@ -158,8 +165,13 @@ void ModulationInterface::resized() {
 
   envelope_tab_selector_->setBounds(0, 0, mod_width, envelope_height);
   Rectangle<int> envelope_bounds(mod_width, 0, active_width - mod_width, envelope_height);
-  for (int i = 0; i < vital::kNumEnvelopes; ++i)
-    envelopes_[i]->setBounds(envelope_bounds);
+  // ENV 1 is always shown on the left; the right strip shows the last selected of ENV 2..ENV 6.
+  int first_width = envelope_bounds.getWidth() / 2;
+  Rectangle<int> first_envelope_bounds = envelope_bounds.withWidth(first_width);
+  Rectangle<int> second_envelope_bounds = envelope_bounds.withTrimmedLeft(first_width);
+  envelopes_[0]->setBounds(first_envelope_bounds);
+  for (int i = 1; i < vital::kNumEnvelopes; ++i)
+    envelopes_[i]->setBounds(second_envelope_bounds);
 
   int lfo_y = envelope_bounds.getBottom() + padding;
   lfo_tab_selector_->setBounds(0, lfo_y, mod_width, lfo_height);
@@ -227,8 +239,10 @@ void ModulationInterface::modulationSelected(ModulationTabSelector* selector, in
   Graphics g(image);
 
   if (selector == envelope_tab_selector_.get()) {
+    if (index > 0)
+      second_envelope_index_ = index;
     for (int i = 0; i < vital::kNumEnvelopes; ++i)
-      envelopes_[i]->setVisible(i == index);
+      envelopes_[i]->setVisible(i == 0 || i == second_envelope_index_);
     envelopes_[index]->paintOpenGlChildrenBackgrounds(g);
     envelopes_[index]->reset();
   }

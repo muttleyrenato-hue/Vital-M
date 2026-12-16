@@ -607,12 +607,30 @@ void SynthSlider::drawRotaryShadow(Graphics &g) {
       g.fillRect(getLocalBounds());
     }
 
-    g.setColour(body);
-    Rectangle<float> ellipse(center_x - body_radius, center_y - body_radius, 2.0f * body_radius, 2.0f * body_radius);
-    g.fillEllipse(ellipse);
+    // Knurled outer ring: the radius oscillates around body_radius to give the grip lobes.
+    // This is painted into the section background image, never per frame.
+    constexpr int kKnurlLobes = 14;
+    constexpr int kKnurlSteps = kKnurlLobes * 8;
+    float lobe_depth = std::max(0.6f, body_radius * 0.05f);
+    Path knurled_ring;
+    for (int i = 0; i <= kKnurlSteps; ++i) {
+      float angle = 2.0f * MathConstants<float>::pi * i / kKnurlSteps;
+      float ring_radius = body_radius - lobe_depth * 0.5f + lobe_depth * 0.5f * std::cos(angle * kKnurlLobes);
+      float ring_x = center_x + std::sin(angle) * ring_radius;
+      float ring_y = center_y - std::cos(angle) * ring_radius;
+      if (i == 0)
+        knurled_ring.startNewSubPath(ring_x, ring_y);
+      else
+        knurled_ring.lineTo(ring_x, ring_y);
+    }
+    knurled_ring.closeSubPath();
 
-    g.setColour(findColour(Skin::kRotaryBodyBorder, true));
-    g.drawEllipse(ellipse.reduced(0.5f), 1.0f);
+    ColourGradient ring_sheen(body.brighter(0.55f), center_x - body_radius * 0.6f, center_y - body_radius * 0.7f,
+                              body.darker(0.4f), center_x + body_radius * 0.6f, center_y + body_radius * 0.7f, false);
+    g.setGradientFill(ring_sheen);
+    g.fillPath(knurled_ring);
+    g.setColour(findColour(Skin::kRotaryBodyBorder, true).withAlpha(0.8f));
+    g.strokePath(knurled_ring, PathStrokeType(1.0f));
 
     float metal_radius = body_radius * 0.58f;
     Rectangle<float> metal(center_x - metal_radius, center_y - metal_radius,
@@ -633,11 +651,24 @@ void SynthSlider::drawRotaryShadow(Graphics &g) {
     g.setColour(Colour(0xff5d5a54).withAlpha(0.7f));
     g.drawEllipse(metal.reduced(1.7f), 0.8f);
 
-    float value_angle = -kRotaryAngle + 2.0f * kRotaryAngle * valueToProportionOfLength(getValue());
-    g.setColour(Colour(0xfff27d26));
-    g.drawLine(center_x, center_y,
-               center_x + std::sin(value_angle) * metal_radius * 0.82f,
-               center_y + std::cos(value_angle) * metal_radius * 0.82f, 1.8f);
+    // Brushed aluminium: fine radial streaks clipped to the cap.
+    g.saveState();
+    Path metal_clip;
+    metal_clip.addEllipse(metal);
+    g.reduceClipRegion(metal_clip, AffineTransform());
+    constexpr int kBrushStreaks = 48;
+    for (int i = 0; i < kBrushStreaks; ++i) {
+      float streak_angle = 2.0f * MathConstants<float>::pi * i / kBrushStreaks;
+      float streak_alpha = i % 3 == 0 ? 0.10f : 0.05f;
+      g.setColour((i % 2 ? Colours::white : Colours::black).withAlpha(streak_alpha));
+      g.drawLine(center_x, center_y,
+                 center_x + std::sin(streak_angle) * metal_radius,
+                 center_y - std::cos(streak_angle) * metal_radius, 0.6f);
+    }
+    g.restoreState();
+
+    // The value pointer is the white dot drawn by the rotary shader (thumb), so it rotates with the value.
+    // A static pointer cannot be drawn here: this background is not repainted on every value change.
 
     float scale_radius = std::min(body_radius + 4.0f,
                                   (std::min(getWidth(), getHeight()) - 4.0f) * 0.5f);
@@ -648,7 +679,7 @@ void SynthSlider::drawRotaryShadow(Graphics &g) {
       float tick_end = scale_radius;
       float tick_x = std::sin(angle);
       float tick_y = std::cos(angle);
-      g.setColour(Colour(0xffa9a49a).withAlpha(major_tick ? 0.8f : 0.55f));
+      g.setColour(Colour(0xffedeae2).withAlpha(major_tick ? 0.95f : 0.6f));
       g.drawLine(center_x + tick_x * tick_start, center_y + tick_y * tick_start,
                  center_x + tick_x * tick_end, center_y + tick_y * tick_end,
                  1.0f);

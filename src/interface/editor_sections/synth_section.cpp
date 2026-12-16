@@ -180,15 +180,45 @@ void SynthSection::paintContainer(Graphics& g) {
   g.restoreState();
 }
 
+namespace {
+  // Fine leather-like grain tile. Generated once and only used while painting section backgrounds.
+  const Image& getLeatherTexture() {
+    static const Image texture = []() {
+      constexpr int kTextureSize = 64;
+      constexpr float kMaxGrainAlpha = 0.16f;
+      Image image(Image::ARGB, kTextureSize, kTextureSize, true);
+      Random random(0x4d6f6f67);
+      Image::BitmapData data(image, Image::BitmapData::writeOnly);
+      for (int y = 0; y < kTextureSize; ++y) {
+        for (int x = 0; x < kTextureSize; ++x) {
+          float noise = random.nextFloat();
+          float strength = std::abs(noise - 0.5f) * 2.0f * kMaxGrainAlpha;
+          data.setPixelColour(x, y, (noise > 0.5f ? Colours::white : Colours::black).withAlpha(strength));
+        }
+      }
+      return image;
+    }();
+    return texture;
+  }
+}
+
 void SynthSection::paintBody(Graphics& g, Rectangle<int> bounds) {
+  float rounding = findValue(Skin::kBodyRounding);
   g.setColour(findColour(Skin::kBody, true));
-  g.fillRoundedRectangle(bounds.toFloat(), findValue(Skin::kBodyRounding));
+  g.fillRoundedRectangle(bounds.toFloat(), rounding);
+
+  g.setTiledImageFill(getLeatherTexture(), bounds.getX(), bounds.getY(), 1.0f);
+  g.fillRoundedRectangle(bounds.toFloat(), rounding);
 }
 
 void SynthSection::paintBorder(Graphics& g, Rectangle<int> bounds) {
   int body_rounding = findValue(Skin::kBodyRounding);
   g.setColour(findColour(Skin::kBorder, true));
   g.drawRoundedRectangle(bounds.toFloat().reduced(0.5f), body_rounding, 1.0f);
+
+  // Second, fainter silkscreen line just inside the border.
+  g.setColour(findColour(Skin::kBorder, true).withAlpha(0.22f));
+  g.drawRoundedRectangle(bounds.toFloat().reduced(2.5f), std::max(0, body_rounding - 2), 0.8f);
 }
 
 void SynthSection::paintBody(Graphics& g) {

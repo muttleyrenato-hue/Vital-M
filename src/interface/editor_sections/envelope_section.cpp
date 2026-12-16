@@ -23,6 +23,12 @@
 #include "modulation_button.h"
 #include "synth_slider.h"
 
+namespace {
+  constexpr float kPowerKnobScale = 0.6f;
+  constexpr float kHeaderHeightRatio = 0.13f;
+  constexpr float kMainKnobWidthRatio = 0.62f;
+}
+
 DragMagnifyingGlass::DragMagnifyingGlass() : OpenGlShapeButton("Magnifying Glass") {
   setShape(Paths::magnifyingGlass());
 }
@@ -83,7 +89,9 @@ EnvelopeSection::EnvelopeSection(String name, std::string value_prepend,
 
   attack_power_ = std::make_unique<SynthSlider>(value_prepend + "_attack_power");
   addSlider(attack_power_.get());
-  attack_power_->setVisible(false);
+  attack_power_->setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
+  attack_power_->setPopupPlacement(BubbleComponent::below);
+  attack_power_->setKnobSizeScale(kPowerKnobScale);
 
   hold_ = std::make_unique<SynthSlider>(value_prepend + "_hold");
   addSlider(hold_.get());
@@ -97,7 +105,9 @@ EnvelopeSection::EnvelopeSection(String name, std::string value_prepend,
   
   decay_power_ = std::make_unique<SynthSlider>(value_prepend + "_decay_power");
   addSlider(decay_power_.get());
-  decay_power_->setVisible(false);
+  decay_power_->setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
+  decay_power_->setPopupPlacement(BubbleComponent::below);
+  decay_power_->setKnobSizeScale(kPowerKnobScale);
 
   release_ = std::make_unique<SynthSlider>(value_prepend + "_release");
   addSlider(release_.get());
@@ -106,37 +116,30 @@ EnvelopeSection::EnvelopeSection(String name, std::string value_prepend,
 
   release_power_ = std::make_unique<SynthSlider>(value_prepend + "_release_power");
   addSlider(release_power_.get());
-  release_power_->setVisible(false);
+  release_power_->setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
+  release_power_->setPopupPlacement(BubbleComponent::below);
+  release_power_->setKnobSizeScale(kPowerKnobScale);
 
   sustain_ = std::make_unique<SynthSlider>(value_prepend + "_sustain");
   addSlider(sustain_.get());
   sustain_->setSliderStyle(Slider::RotaryHorizontalVerticalDrag);
   sustain_->setPopupPlacement(BubbleComponent::below);
 
-  envelope_ = std::make_unique<EnvelopeEditor>(value_prepend, mono_modulations, poly_modulations);
-  addOpenGlComponent(envelope_.get());
-  envelope_->setName(value_prepend);
-  envelope_->setDelaySlider(delay_.get());
-  envelope_->setAttackSlider(attack_.get());
-  envelope_->setAttackPowerSlider(attack_power_.get());
-  envelope_->setHoldSlider(hold_.get());
-  envelope_->setDecaySlider(decay_.get());
-  envelope_->setDecayPowerSlider(decay_power_.get());
-  envelope_->setSustainSlider(sustain_.get());
-  envelope_->setReleaseSlider(release_.get());
-  envelope_->setReleasePowerSlider(release_power_.get());
-  envelope_->resetEnvelopeLine(-1);
-
-  drag_magnifying_glass_ = std::make_unique<DragMagnifyingGlass>();
-  drag_magnifying_glass_->addListener(this);
-  addAndMakeVisible(drag_magnifying_glass_.get());
-  addOpenGlComponent(drag_magnifying_glass_->getGlComponent());
+  // The envelope graph was removed in the Minimoog restyle: every stage is edited with its own knob.
   setSkinOverride(Skin::kEnvelope);
 }
 
 EnvelopeSection::~EnvelopeSection() { }
 
 void EnvelopeSection::paintBackground(Graphics& g) {
+  int header_height = std::round(getHeight() * kHeaderHeightRatio);
+  g.setColour(findColour(Skin::kHeadingText, true));
+  g.setFont(Fonts::instance()->proportional_light()
+                .withPointHeight(getSizeRatio() * 12.0f)
+                .withExtraKerningFactor(0.1f));
+  g.drawText(TRANS(getName()).toUpperCase(), Rectangle<int>(0, 0, getWidth(), header_height),
+             Justification::centred, false);
+
   setLabelFont(g);
   drawLabelForComponent(g, TRANS("DELAY"), delay_.get());
   drawLabelForComponent(g, TRANS("ATTACK"), attack_.get());
@@ -144,40 +147,59 @@ void EnvelopeSection::paintBackground(Graphics& g) {
   drawLabelForComponent(g, TRANS("DECAY"), decay_.get());
   drawLabelForComponent(g, TRANS("SUSTAIN"), sustain_.get());
   drawLabelForComponent(g, TRANS("RELEASE"), release_.get());
+  drawLabelForComponent(g, TRANS("CURVE"), attack_power_.get());
+  drawLabelForComponent(g, TRANS("CURVE"), decay_power_.get());
+  drawLabelForComponent(g, TRANS("CURVE"), release_power_.get());
 
   paintKnobShadows(g);
   paintChildrenBackgrounds(g);
 }
 
 void EnvelopeSection::resized() {
-  static constexpr float kMagnifyingHeightRatio = 0.2f;
-  int knob_section_height = getKnobSectionHeight();
-  int knob_y = getHeight() - knob_section_height;
-
+  // Two rows of three cells. Attack, decay and release each get a smaller curve (power) knob beside them.
+  // Every cell is its own rectangle so no control can overlap another.
+  int header_height = std::round(getHeight() * kHeaderHeightRatio);
+  int row_height = (getHeight() - header_height) / 2;
   int widget_margin = findValue(Skin::kWidgetMargin);
-  int envelope_height = knob_y - widget_margin;
-  envelope_->setBounds(widget_margin, widget_margin, getWidth() - 2 * widget_margin, envelope_height);
+  int cell_width = getWidth() / 3;
 
-  Rectangle<int> knobs_area(0, knob_y, getWidth(), knob_section_height);
-  placeKnobsInArea(knobs_area, { delay_.get(), attack_.get(), hold_.get(),
-                                 decay_.get(), sustain_.get(), release_.get() });
+  SynthSlider* main_knobs[2][3] = { { delay_.get(), attack_.get(), hold_.get() },
+                                    { decay_.get(), sustain_.get(), release_.get() } };
+  SynthSlider* power_knobs[2][3] = { { nullptr, attack_power_.get(), nullptr },
+                                     { decay_power_.get(), nullptr, release_power_.get() } };
+
+  for (int row = 0; row < 2; ++row) {
+    int y = header_height + row * row_height;
+    for (int col = 0; col < 3; ++col) {
+      int x = col * cell_width;
+      int width = col == 2 ? getWidth() - x : cell_width;
+      Rectangle<int> cell(x, y, width, row_height - widget_margin);
+      SynthSlider* power = power_knobs[row][col];
+      if (power) {
+        int main_width = std::round(cell.getWidth() * kMainKnobWidthRatio);
+        main_knobs[row][col]->setBounds(cell.removeFromLeft(main_width));
+        power->setBounds(cell);
+      }
+      else
+        main_knobs[row][col]->setBounds(cell);
+    }
+  }
+
   SynthSection::resized();
-  envelope_->setSizeRatio(getSizeRatio());
-
-  int magnify_height = envelope_->getHeight() * kMagnifyingHeightRatio;
-  drag_magnifying_glass_->setBounds(envelope_->getRight() - magnify_height, envelope_->getY(),
-                                    magnify_height, magnify_height);
 }
 
 void EnvelopeSection::reset() {
-  envelope_->resetPositions();
+  if (envelope_)
+    envelope_->resetPositions();
   SynthSection::reset();
 }
 
 void EnvelopeSection::magnifyDragged(Point<float> delta) {
-  envelope_->magnifyZoom(delta);
+  if (envelope_)
+    envelope_->magnifyZoom(delta);
 }
 
 void EnvelopeSection::magnifyDoubleClicked() {
-  envelope_->magnifyReset();
+  if (envelope_)
+    envelope_->magnifyReset();
 }
