@@ -181,20 +181,61 @@ void SynthSection::paintContainer(Graphics& g) {
 }
 
 namespace {
-  // Fine leather-like grain tile. Generated once and only used while painting section backgrounds.
+  // Pebbled leatherette tile (tileable Worley cells lit from the top left) with a few micro-scratches.
+  // Generated once and only used while painting section backgrounds, never per frame.
   const Image& getLeatherTexture() {
     static const Image texture = []() {
-      constexpr int kTextureSize = 64;
-      constexpr float kMaxGrainAlpha = 0.16f;
-      Image image(Image::ARGB, kTextureSize, kTextureSize, true);
+      constexpr int kSize = 128;
+      constexpr int kCells = 190;
       Random random(0x4d6f6f67);
-      Image::BitmapData data(image, Image::BitmapData::writeOnly);
-      for (int y = 0; y < kTextureSize; ++y) {
-        for (int x = 0; x < kTextureSize; ++x) {
-          float noise = random.nextFloat();
-          float strength = std::abs(noise - 0.5f) * 2.0f * kMaxGrainAlpha;
-          data.setPixelColour(x, y, (noise > 0.5f ? Colours::white : Colours::black).withAlpha(strength));
+      float cell_x[kCells], cell_y[kCells];
+      for (int i = 0; i < kCells; ++i) {
+        cell_x[i] = random.nextFloat() * kSize;
+        cell_y[i] = random.nextFloat() * kSize;
+      }
+
+      Image image(Image::ARGB, kSize, kSize, true);
+      {
+        Image::BitmapData data(image, Image::BitmapData::writeOnly);
+        for (int y = 0; y < kSize; ++y) {
+          for (int x = 0; x < kSize; ++x) {
+            float d1 = 1.0e9f, d2 = 1.0e9f, nx = 0.0f, ny = 0.0f;
+            for (int i = 0; i < kCells; ++i) {
+              float dx = std::abs(x - cell_x[i]);
+              float dy = std::abs(y - cell_y[i]);
+              float sx = (x - cell_x[i]);
+              float sy = (y - cell_y[i]);
+              if (dx > kSize * 0.5f) { dx = kSize - dx; sx += sx > 0 ? -kSize : kSize; }
+              if (dy > kSize * 0.5f) { dy = kSize - dy; sy += sy > 0 ? -kSize : kSize; }
+              float d = std::sqrt(dx * dx + dy * dy);
+              if (d < d1) { d2 = d1; d1 = d; nx = sx; ny = sy; }
+              else if (d < d2) d2 = d;
+            }
+            float crease = 1.0f - jlimit(0.0f, 1.0f, (d2 - d1) / 1.6f);
+            float len = std::max(d1, 0.001f);
+            float lit = -(nx + ny) / (len * 1.4142f);       // +1 facing the light (top left)
+            float dome = jlimit(0.0f, 1.0f, d1 / 5.5f);
+            float grain = (random.nextFloat() - 0.5f) * 0.10f;
+            Colour c;
+            if (crease > 0.45f)
+              c = Colours::black.withAlpha(crease * 0.30f);
+            else if (lit * dome + grain > 0.0f)
+              c = Colours::white.withAlpha(jlimit(0.0f, 0.16f, (lit * dome + grain) * 0.17f));
+            else
+              c = Colours::black.withAlpha(jlimit(0.0f, 0.22f, (-lit * dome - grain) * 0.20f));
+            data.setPixelColour(x, y, c);
+          }
         }
+      }
+
+      Graphics g(image);
+      for (int i = 0; i < 9; ++i) {
+        float x = random.nextFloat() * kSize, y = random.nextFloat() * kSize;
+        float angle = random.nextFloat() * 6.2831853f, length = 8.0f + random.nextFloat() * 26.0f;
+        g.setColour(Colours::white.withAlpha(0.05f + random.nextFloat() * 0.07f));
+        for (int ox = -kSize; ox <= kSize; ox += kSize)
+          for (int oy = -kSize; oy <= kSize; oy += kSize)
+            g.drawLine(x + ox, y + oy, x + ox + std::cos(angle) * length, y + oy + std::sin(angle) * length, 0.5f);
       }
       return image;
     }();
@@ -209,6 +250,16 @@ void SynthSection::paintBody(Graphics& g, Rectangle<int> bounds) {
 
   g.setTiledImageFill(getLeatherTexture(), bounds.getX(), bounds.getY(), 1.0f);
   g.fillRoundedRectangle(bounds.toFloat(), rounding);
+
+  // Soft studio light: lit top edge, darker bottom, deeper corners.
+  ColourGradient light(Colours::white.withAlpha(0.07f), 0.0f, bounds.getY(),
+                       Colours::black.withAlpha(0.20f), 0.0f, bounds.getBottom(), false);
+  g.setGradientFill(light);
+  g.fillRoundedRectangle(bounds.toFloat(), rounding);
+  g.setColour(Colours::white.withAlpha(0.10f));
+  g.drawLine(bounds.getX() + rounding, bounds.getY() + 0.5f, bounds.getRight() - rounding, bounds.getY() + 0.5f, 1.0f);
+  g.setColour(Colours::black.withAlpha(0.55f));
+  g.drawRoundedRectangle(bounds.toFloat().expanded(0.5f), rounding, 1.0f);
 }
 
 void SynthSection::paintBorder(Graphics& g, Rectangle<int> bounds) {
@@ -557,6 +608,17 @@ void SynthSection::setActivator(SynthButton* activator) {
   activator_->getGlComponent()->setAlwaysOnTop(true);
   activator->addButtonListener(this);
   setActive(activator_->getToggleStateValue().getValue());
+}
+
+void SynthSection::addCrtGlass(OpenGlComponent* display) {
+  if (display == nullptr)
+    return;
+
+  auto glass = std::make_unique<CrtGlass>();
+  glass->setTargetComponent(display);
+  addOpenGlComponent(glass.get());
+  glass->setBounds(0, 0, 1, 1);
+  crt_glasses_.push_back(std::move(glass));
 }
 
 void SynthSection::createOffOverlay() {

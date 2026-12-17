@@ -192,6 +192,7 @@ FilterSection::FilterSection(String suffix, const vital::output_map& mono_modula
     FilterSection("FILTER", suffix) {
   filter_response_ = std::make_unique<FilterResponse>(suffix, mono_modulations);
   addOpenGlComponent(filter_response_.get());
+  addCrtGlass(filter_response_.get());
   setFilterResponseSliders();
   preset_selector_->setTextComponent(true);
   setSkinOverride(Skin::kFxFilter);
@@ -205,6 +206,7 @@ FilterSection::FilterSection(int index, const vital::output_map& mono_modulation
   std::string number = std::to_string(index);
   filter_response_ = std::make_unique<FilterResponse>(index, mono_modulations, poly_modulations);
   addOpenGlComponent(filter_response_.get());
+  addCrtGlass(filter_response_.get());
   setFilterResponseSliders();
 
   cutoff_->setExtraModulationTarget(filter_response_.get());

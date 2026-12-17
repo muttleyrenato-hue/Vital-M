@@ -285,6 +285,7 @@ OscillatorSection::OscillatorSection(Authentication* auth,
   std::string number = std::to_string(index + 1);
   wavetable_ = std::make_unique<Wavetable3d>(index, mono_modulations, poly_modulations);
   addOpenGlComponent(wavetable_.get());
+  addCrtGlass(wavetable_.get());
   wavetable_->addListener(this);
 
   transpose_quantize_button_ = std::make_unique<TransposeQuantizeButton>();

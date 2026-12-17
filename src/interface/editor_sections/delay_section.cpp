@@ -291,6 +291,7 @@ DelaySection::DelaySection(const String& name, const vital::output_map& mono_mod
   delay_viewer_->setSyncSlider(sync_.get());
   delay_viewer_->setStyleSlider(style_.get());
   addOpenGlComponent(delay_viewer_.get());
+  addCrtGlass(delay_viewer_.get());
 
   delay_filter_viewer_ = std::make_unique<DelayFilterViewer>("delay_filter", kViewerResolution, mono_modulations);
   delay_filter_viewer_->setCutoffSlider(filter_cutoff_.get());

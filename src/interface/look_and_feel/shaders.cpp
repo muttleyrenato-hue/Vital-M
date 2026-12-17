@@ -693,8 +693,31 @@ namespace {
       "    float outside_arc_step = step(0.0, thumb_y);\n"
       "    float thumb_y_distance = thumb_y * outside_arc_step + adjusted_thumb_y * (1.0 - outside_arc_step);\n"
       "    float thumb_distance = length(vec2(thumb_x, thumb_y_distance));\n"
-      "    float thumb_alpha = clamp(thickness * 0.5 - thumb_distance + 0.5, 0.0, 1.0);\n"
+      "    float thumb_alpha = clamp(thickness * 0.75 - thumb_distance + 0.5, 0.0, 1.0);\n"
       "    gl_FragColor = gl_FragColor * (1.0 - thumb_alpha) + thumb_color * thumb_alpha;\n"
+      "}\n";
+
+  // CRT glass laid over a display: vignette, faint scanlines, curved-glass glare and an inner bezel shadow.
+  // No texture reads and no loops: one cheap pass per display.
+  const char* kCrtGlassFragmentShader =
+      "uniform " MEDIUMP " vec4 color;\n"
+      "varying " MEDIUMP " vec2 dimensions_out;\n"
+      "varying " MEDIUMP " vec2 coordinates_out;\n"
+      "void main() {\n"
+      "    vec2 p = coordinates_out;\n"
+      "    vec2 px = abs(p) * dimensions_out;\n"
+      "    float edge = min(dimensions_out.x - px.x, dimensions_out.y - px.y);\n"
+      "    float bezel = 1.0 - clamp(edge / 9.0, 0.0, 1.0);\n"
+      "    float vignette = clamp(dot(p, p) * 0.30, 0.0, 0.38);\n"
+      "    float scan = 0.5 + 0.5 * sin(gl_FragCoord.y * 2.0943951);\n"
+      "    float dark = clamp(vignette + bezel * bezel * 0.55 + scan * 0.075, 0.0, 0.9);\n"
+      "    float glare_band = clamp(1.0 - abs((p.x * 0.55 - p.y) + 0.72) * 3.2, 0.0, 1.0);\n"
+      "    float glare = glare_band * glare_band * 0.07 * (1.0 - bezel);\n"
+      "    float amber = bezel * (1.0 - bezel) * 0.10;\n"
+      "    vec3 rgb = vec3(0.02, 0.012, 0.006) * dark + vec3(0.95, 0.97, 1.0) * glare + vec3(0.95, 0.45, 0.10) * amber;\n"
+      "    float a = clamp(dark + glare + amber, 0.0, 0.92);\n"
+      "    vec3 straight = rgb / max(dark * 1.0 + glare + amber, 0.0001);\n"
+      "    gl_FragColor = vec4(straight, a * color.a);\n"
       "}\n";
 
   const char* kRotaryModulationFragmentShader =
@@ -1076,6 +1099,8 @@ const char* Shaders::getFragmentShader(FragmentShader shader) {
       return kFillFragmentShader;
     case kBarFragment:
       return kBarFragmentShader;
+    case kCrtGlassFragment:
+      return kCrtGlassFragmentShader;
     case kColorFragment:
       return kColorFragmentShader;
     case kFadeSquareFragment:

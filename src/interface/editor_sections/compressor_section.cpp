@@ -61,6 +61,7 @@ CompressorSection::CompressorSection(const String& name) : SynthSection(name) {
   compressor_editor_ = std::make_unique<CompressorEditor>();
   addAndMakeVisible(compressor_editor_.get());
   addOpenGlComponent(compressor_editor_.get());
+  addCrtGlass(compressor_editor_.get());
 
   on_ = std::make_unique<SynthButton>("compressor_on");
   addButton(on_.get());

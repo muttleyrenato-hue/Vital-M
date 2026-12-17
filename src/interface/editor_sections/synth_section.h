@@ -190,6 +190,17 @@ class SynthSection : public Component, public Slider::Listener,
         void paintBackground(Graphics& g) override { }
     };
 
+    // Glass layer drawn right after a display (CRT look). Created once, never per frame.
+    class CrtGlass : public OpenGlQuad {
+      public:
+        CrtGlass() : OpenGlQuad(Shaders::kCrtGlassFragment) {
+          setColor(Colours::white);
+          setInterceptsMouseClicks(false, false);
+        }
+
+        void paintBackground(Graphics& g) override { }
+    };
+
     SynthSection(const String& name);
     virtual ~SynthSection() = default;
 
@@ -315,6 +326,7 @@ class SynthSection : public Component, public Slider::Listener,
     void addOpenGlComponent(OpenGlComponent* open_gl_component, bool to_beginning = false);
     void setActivator(SynthButton* activator);
     void createOffOverlay();
+    void addCrtGlass(OpenGlComponent* display);
     void setPresetSelector(PresetSelector* preset_selector, bool half = false) {
       preset_selector_ = preset_selector;
       preset_selector_half_width_ = half;
@@ -355,6 +367,7 @@ class SynthSection : public Component, public Slider::Listener,
     PresetSelector* preset_selector_;
     bool preset_selector_half_width_;
     std::unique_ptr<OffOverlay> off_overlay_;
+    std::vector<std::unique_ptr<CrtGlass>> crt_glasses_;
 
     Skin::SectionOverride skin_override_;
     float size_ratio_;

@@ -175,6 +175,7 @@ HeaderSection::HeaderSection() : SynthSection("header_section"), tab_offset_(0) 
 
   oscilloscope_ = std::make_unique<Oscilloscope>();
   addOpenGlComponent(oscilloscope_.get());
+  addCrtGlass(oscilloscope_.get());
 
   spectrogram_ = std::make_unique<Spectrogram>();
   addOpenGlComponent(spectrogram_.get());

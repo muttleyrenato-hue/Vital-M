@@ -120,6 +120,16 @@ void ModulationButton::paintBackground(Graphics& g) {
   Rectangle<float> bounds(0, 0, adjusted_width, getHeight());
   g.fillRoundedRectangle(bounds, rounding_amount);
 
+  // Moulded key cap: lit upper edge, shaded lower edge, dark bezel line.
+  ColourGradient cap_light(Colours::white.withAlpha(selected_ ? 0.28f : 0.14f), 0.0f, 0.0f,
+                           Colours::black.withAlpha(selected_ ? 0.38f : 0.34f), 0.0f, (float)getHeight(), false);
+  g.setGradientFill(cap_light);
+  g.fillRoundedRectangle(bounds, rounding_amount);
+  g.setColour(Colours::white.withAlpha(0.22f));
+  g.drawLine(rounding_amount + 1.0f, 1.5f, adjusted_width - rounding_amount - 1.0f, 1.5f, 1.0f);
+  g.setColour(Colours::black.withAlpha(0.75f));
+  g.drawRoundedRectangle(bounds.reduced(0.5f), rounding_amount, 1.0f);
+
   g.setColour(findColour(Skin::kWidgetBackground, true));
   g.fillRoundedRectangle(meter_bounds, meter_bounds.getWidth() / 2.0f);
   float meter_width = meter_bounds.getWidth();

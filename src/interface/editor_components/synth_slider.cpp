@@ -590,31 +590,28 @@ void SynthSlider::drawRotaryShadow(Graphics &g) {
   float body_radius = knob_size_scale_ * findValue(Skin::kKnobBodySize) / 2.0f;
   if (body_radius >= 0.0f && body_radius < getWidth()) {
 
-    if (shadow_width > 0.0f) {
-      Colour transparent_shadow = shadow_color.withAlpha(0.0f);
-      float shadow_radius = body_radius + shadow_width;
-      float shadow_center_x = center_x + shadow_offset * 0.65f;
-      float shadow_center_y = center_y + shadow_offset;
-      ColourGradient shadow_gradient(shadow_color, shadow_center_x, shadow_center_y,
-                                     transparent_shadow, shadow_center_x - shadow_radius,
-                                     shadow_center_y, true);
-      float shadow_start = std::max(0.0f, (body_radius - std::abs(shadow_offset))) / shadow_radius;
-      shadow_gradient.addColour(shadow_start, shadow_color);
-      shadow_gradient.addColour(1.0f - (1.0f - shadow_start) * 0.75f, shadow_color.withMultipliedAlpha(0.5625f));
-      shadow_gradient.addColour(1.0f - (1.0f - shadow_start) * 0.5f, shadow_color.withMultipliedAlpha(0.25f));
-      shadow_gradient.addColour(1.0f - (1.0f - shadow_start) * 0.25f, shadow_color.withMultipliedAlpha(0.0625f));
-      g.setGradientFill(shadow_gradient);
+    // Deep contact shadow under the knob, light from the top left. Painted once into the section background.
+    {
+      float drop_radius = body_radius * 1.45f;
+      float drop_x = center_x + body_radius * 0.16f;
+      float drop_y = center_y + body_radius * 0.22f;
+      ColourGradient drop(Colour(0xff000000).withAlpha(0.92f), drop_x, drop_y,
+                          Colour(0xff000000).withAlpha(0.0f), drop_x + drop_radius, drop_y, true);
+      drop.addColour(0.62f, Colour(0xff000000).withAlpha(0.80f));
+      drop.addColour(0.80f, Colour(0xff000000).withAlpha(0.38f));
+      g.setGradientFill(drop);
       g.fillRect(getLocalBounds());
     }
 
-    // Knurled outer ring: the radius oscillates around body_radius to give the grip lobes.
-    // This is painted into the section background image, never per frame.
-    constexpr int kKnurlLobes = 14;
-    constexpr int kKnurlSteps = kKnurlLobes * 8;
-    float lobe_depth = std::max(0.6f, body_radius * 0.05f);
+    const float two_pi = 2.0f * MathConstants<float>::pi;
+
+    // Fluted black skirt: the radius oscillates around body_radius to give the grip flutes.
+    constexpr int kKnurlLobes = 24;
+    constexpr int kKnurlSteps = kKnurlLobes * 6;
+    float lobe_depth = std::max(0.7f, body_radius * 0.06f);
     Path knurled_ring;
     for (int i = 0; i <= kKnurlSteps; ++i) {
-      float angle = 2.0f * MathConstants<float>::pi * i / kKnurlSteps;
+      float angle = two_pi * i / kKnurlSteps;
       float ring_radius = body_radius - lobe_depth * 0.5f + lobe_depth * 0.5f * std::cos(angle * kKnurlLobes);
       float ring_x = center_x + std::sin(angle) * ring_radius;
       float ring_y = center_y - std::cos(angle) * ring_radius;
@@ -625,64 +622,90 @@ void SynthSlider::drawRotaryShadow(Graphics &g) {
     }
     knurled_ring.closeSubPath();
 
-    ColourGradient ring_sheen(body.brighter(0.55f), center_x - body_radius * 0.6f, center_y - body_radius * 0.7f,
-                              body.darker(0.4f), center_x + body_radius * 0.6f, center_y + body_radius * 0.7f, false);
-    g.setGradientFill(ring_sheen);
+    ColourGradient skirt(Colour(0xff4a4743), center_x - body_radius * 0.7f, center_y - body_radius * 0.8f,
+                         Colour(0xff050505), center_x + body_radius * 0.7f, center_y + body_radius * 0.8f, false);
+    skirt.addColour(0.45f, Colour(0xff1a1918));
+    g.setGradientFill(skirt);
     g.fillPath(knurled_ring);
-    g.setColour(findColour(Skin::kRotaryBodyBorder, true).withAlpha(0.8f));
+
+    // Flute edges: a lit and a shaded line per flute, strongest where the light hits.
+    g.saveState();
+    Path skirt_clip(knurled_ring);
+    g.reduceClipRegion(skirt_clip, AffineTransform());
+    for (int i = 0; i < kKnurlLobes; ++i) {
+      float angle = two_pi * i / kKnurlLobes;
+      float facing = 0.5f - 0.5f * std::sin(angle - 0.78f);
+      float inner = body_radius * 0.80f;
+      g.setColour(Colours::white.withAlpha(0.05f + 0.22f * facing));
+      g.drawLine(center_x + std::sin(angle) * inner, center_y - std::cos(angle) * inner,
+                 center_x + std::sin(angle) * body_radius, center_y - std::cos(angle) * body_radius, 0.8f);
+      float groove = angle + two_pi / (2.0f * kKnurlLobes);
+      g.setColour(Colours::black.withAlpha(0.55f));
+      g.drawLine(center_x + std::sin(groove) * inner, center_y - std::cos(groove) * inner,
+                 center_x + std::sin(groove) * body_radius, center_y - std::cos(groove) * body_radius, 0.9f);
+    }
+    g.restoreState();
+    g.setColour(Colour(0xff000000).withAlpha(0.85f));
     g.strokePath(knurled_ring, PathStrokeType(1.0f));
 
-    float metal_radius = body_radius * 0.58f;
+    // Top face of the knob: slightly domed black plastic.
+    float face_radius = body_radius * 0.80f;
+    Rectangle<float> face(center_x - face_radius, center_y - face_radius, 2.0f * face_radius, 2.0f * face_radius);
+    ColourGradient face_sheen(Colour(0xff35332f), center_x - face_radius * 0.6f, center_y - face_radius * 0.7f,
+                              Colour(0xff0a0a09), center_x + face_radius * 0.7f, center_y + face_radius * 0.8f, false);
+    g.setGradientFill(face_sheen);
+    g.fillEllipse(face);
+    g.setColour(Colours::white.withAlpha(0.18f));
+    g.drawEllipse(face.reduced(0.4f), 0.8f);
+
+    // Brushed aluminium cap with a lathe finish: concentric spin marks plus a light-and-dark sheen.
+    float metal_radius = body_radius * 0.60f;
     Rectangle<float> metal(center_x - metal_radius, center_y - metal_radius,
                            2.0f * metal_radius, 2.0f * metal_radius);
-    static const Colour metal_light(0xffe6e2d9);
-    static const Colour metal_mid(0xffbcb8ae);
-    static const Colour metal_dark(0xff89857d);
-    ColourGradient metal_sheen(metal_light, center_x - metal_radius * 0.55f,
-                               center_y - metal_radius * 0.65f,
-                               metal_dark, center_x + metal_radius * 0.6f,
-                               center_y + metal_radius * 0.65f, false);
-    metal_sheen.addColour(0.42f, metal_mid);
-    metal_sheen.addColour(0.72f, Colour(0xffa19d94));
+    ColourGradient metal_sheen(Colour(0xfff3f0e8), center_x - metal_radius * 0.8f,
+                               center_y - metal_radius * 0.8f,
+                               Colour(0xff8c8880), center_x + metal_radius * 0.8f,
+                               center_y + metal_radius * 0.8f, false);
+    metal_sheen.addColour(0.28f, Colour(0xffc4c0b6));
+    metal_sheen.addColour(0.46f, Colour(0xfff0ede5));
+    metal_sheen.addColour(0.62f, Colour(0xff9a968d));
+    metal_sheen.addColour(0.80f, Colour(0xffb7b3a9));
     g.setGradientFill(metal_sheen);
     g.fillEllipse(metal);
-    g.setColour(Colour(0xffe6e2d7).withAlpha(0.8f));
-    g.drawEllipse(metal.reduced(0.35f), 1.0f);
-    g.setColour(Colour(0xff5d5a54).withAlpha(0.7f));
-    g.drawEllipse(metal.reduced(1.7f), 0.8f);
 
-    // Brushed aluminium: fine radial streaks clipped to the cap.
     g.saveState();
     Path metal_clip;
     metal_clip.addEllipse(metal);
     g.reduceClipRegion(metal_clip, AffineTransform());
-    constexpr int kBrushStreaks = 48;
-    for (int i = 0; i < kBrushStreaks; ++i) {
-      float streak_angle = 2.0f * MathConstants<float>::pi * i / kBrushStreaks;
-      float streak_alpha = i % 3 == 0 ? 0.10f : 0.05f;
-      g.setColour((i % 2 ? Colours::white : Colours::black).withAlpha(streak_alpha));
-      g.drawLine(center_x, center_y,
-                 center_x + std::sin(streak_angle) * metal_radius,
-                 center_y - std::cos(streak_angle) * metal_radius, 0.6f);
+    constexpr int kSpinMarks = 9;
+    for (int i = 1; i <= kSpinMarks; ++i) {
+      float mark_radius = metal_radius * i / (kSpinMarks + 1.0f);
+      g.setColour((i % 2 ? Colours::white : Colours::black).withAlpha(i % 2 ? 0.16f : 0.10f));
+      g.drawEllipse(center_x - mark_radius, center_y - mark_radius, 2.0f * mark_radius, 2.0f * mark_radius, 0.5f);
     }
     g.restoreState();
+
+    g.setColour(Colour(0xff2a2825).withAlpha(0.9f));
+    g.drawEllipse(metal.expanded(0.4f), 1.1f);
+    g.setColour(Colours::white.withAlpha(0.35f));
+    g.drawEllipse(metal.reduced(0.7f), 0.7f);
 
     // The value pointer is the white dot drawn by the rotary shader (thumb), so it rotates with the value.
     // A static pointer cannot be drawn here: this background is not repainted on every value change.
 
-    float scale_radius = std::min(body_radius + 4.0f,
-                                  (std::min(getWidth(), getHeight()) - 4.0f) * 0.5f);
-    for (int i = 0; i <= 16; ++i) {
-      float angle = -kRotaryAngle + 2.0f * kRotaryAngle * i / 16.0f;
-      bool major_tick = i % 4 == 0;
-      float tick_start = scale_radius - (major_tick ? 4.0f : 2.5f);
-      float tick_end = scale_radius;
+    // Printed scale: eleven white graduations, long ones at 0, 5 and 10.
+    float scale_radius = std::min(body_radius + 5.0f,
+                                  (std::min(getWidth(), getHeight()) - 3.0f) * 0.5f);
+    for (int i = 0; i <= 10; ++i) {
+      float angle = -kRotaryAngle + 2.0f * kRotaryAngle * i / 10.0f;
+      bool major_tick = i % 5 == 0;
+      float tick_start = scale_radius - (major_tick ? 4.5f : 2.5f);
       float tick_x = std::sin(angle);
       float tick_y = std::cos(angle);
-      g.setColour(Colour(0xffedeae2).withAlpha(major_tick ? 0.95f : 0.6f));
-      g.drawLine(center_x + tick_x * tick_start, center_y + tick_y * tick_start,
-                 center_x + tick_x * tick_end, center_y + tick_y * tick_end,
-                 1.0f);
+      g.setColour(Colour(0xfff3f0e8).withAlpha(major_tick ? 1.0f : 0.8f));
+      g.drawLine(center_x + tick_x * tick_start, center_y - tick_y * tick_start,
+                 center_x + tick_x * scale_radius, center_y - tick_y * scale_radius,
+                 major_tick ? 1.4f : 1.0f);
     }
   }
 

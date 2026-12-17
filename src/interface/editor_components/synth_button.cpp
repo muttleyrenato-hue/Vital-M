@@ -149,95 +149,70 @@ void OpenGlButtonComponent::renderTextButton(OpenGlWrapper& open_gl, bool animat
 void OpenGlButtonComponent::renderRockerButton(OpenGlWrapper& open_gl, bool animate) {
   incrementHover();
 
+  // Recessed 1970s rocker: black bezel, dark well, then a lever cap that is orange when on and
+  // warm grey when off. The cap is raised at the bottom when on and at the top when off.
   bool is_on = button_->getToggleState() && show_on_colors_;
-  Colour face_color = is_on ? on_color_ : off_color_;
-  Colour hover_color = is_on ? on_hover_color_ : off_hover_color_;
-  if (!down_)
-    face_color = face_color.interpolatedWith(hover_color, hover_amount_);
-
   float width = std::max(1, button_->getWidth());
   float height = std::max(1, button_->getHeight());
-  float inset_x = std::min(4.0f / width, 0.4f);
-  float inset_y = std::min(3.0f / height, 0.4f);
-  float inner_width = 2.0f - 2.0f * inset_x;
-  float center_gap = std::min(2.0f / width, inner_width * 0.25f);
-  float face_width = (inner_width - center_gap) * 0.5f;
-  float face_height = 2.0f - 2.0f * inset_y;
-  Colour frame_color = button_->findColour(Skin::kRotaryBody, true);
+
+  auto place = [&](float x_px, float y_px, float w_px, float h_px) {
+    background_.setQuad(0, -1.0f + 2.0f * x_px / width, -1.0f + 2.0f * y_px / height,
+                        2.0f * w_px / width, 2.0f * h_px / height);
+  };
+  float well = std::min(1.5f, height * 0.12f);
+  float cap = well + std::min(2.0f, height * 0.12f);
+  float cap_w = std::max(1.0f, width - 2.0f * cap);
+  float cap_h = std::max(1.0f, height - 2.0f * cap);
+
+  background_.setRounding(3.0f);
+  place(0.0f, 0.0f, width, height);
+  background_.setColor(Colour(0xff050505));
+  background_.render(open_gl, animate);
+
+  background_.setRounding(2.5f);
+  place(0.75f, 0.75f, width - 1.5f, height - 1.5f);
+  background_.setColor(Colour(0xff2c2926));
+  background_.render(open_gl, animate);
+
+  background_.setRounding(2.5f);
+  place(well, well, width - 2.0f * well, height - 2.0f * well);
+  background_.setColor(Colour(0xff0b0a09));
+  background_.render(open_gl, animate);
+
+  Colour face = is_on ? Colour(0xffe8661a) : Colour(0xff45423d);
+  if (down_)
+    face = face.darker(0.25f);
+  else
+    face = face.interpolatedWith(Colours::white, hover_amount_ * 0.12f);
 
   background_.setRounding(2.0f);
+  place(cap, cap, cap_w, cap_h);
+  background_.setColor(face);
+  background_.render(open_gl, animate);
+
+  // Lever tilt: the raised half catches the light, the pressed half falls into shadow.
+  float half = cap_h * 0.5f;
+  Colour lit = face.interpolatedWith(Colours::white, is_on ? 0.22f : 0.16f);
+  Colour shade = face.darker(0.25f);
+  background_.setRounding(1.5f);
+  place(cap, is_on ? cap + half : cap, cap_w, half);
+  background_.setColor(lit);
+  background_.render(open_gl, animate);
+  place(cap, is_on ? cap : cap + half, cap_w, half);
+  background_.setColor(shade);
+  background_.render(open_gl, animate);
+
   background_.setQuad(0, -1.0f, -1.0f, 2.0f, 2.0f);
-  background_.setColor(frame_color);
-  background_.render(open_gl, animate);
-
-  background_.setRounding(1.0f);
-  background_.setQuad(0, -1.0f + inset_x, -1.0f + inset_y,
-                      inner_width, face_height);
-  background_.setColor(button_->findColour(Skin::kWidgetBackground, true));
-  background_.render(open_gl, animate);
-
-  Colour raised_face = face_color.interpolatedWith(Colours::white, 0.12f);
-  Colour lowered_face = face_color.darker(0.35f);
-  Colour left_face = is_on ? raised_face : lowered_face;
-  Colour right_face = is_on ? lowered_face : raised_face;
-
-  background_.setRounding(0.5f);
-  background_.setQuad(0, -1.0f + inset_x, -1.0f + inset_y,
-                      face_width, face_height);
-  background_.setColor(left_face);
-  background_.render(open_gl, animate);
-
-  background_.setQuad(0, -1.0f + inset_x + face_width + center_gap,
-                      -1.0f + inset_y, face_width, face_height);
-  background_.setColor(right_face);
-  background_.render(open_gl, animate);
 
   if (text_.isActive()) {
-    text_.setColor(button_->findColour(Skin::kBodyText, true));
+    text_.setColor(is_on ? Colour(0xff1c0b02) : Colour(0xfff2efe6));
     text_.render(open_gl, animate);
   }
 }
 
 void OpenGlButtonComponent::renderHardwareButton(OpenGlWrapper& open_gl, bool animate) {
-  incrementHover();
-
-  bool is_on = button_->getToggleState() && show_on_colors_;
-  Colour face_color = is_on ? Colour(0xff2b241e) : Colour(0xff1c1b1a);
-  if (!down_)
-    face_color = face_color.interpolatedWith(Colour(0xff39332c), hover_amount_ * 0.35f);
-
-  float width = std::max(1, button_->getWidth());
-  float height = std::max(1, button_->getHeight());
-  float inset_x = std::min(2.0f / width, 0.3f);
-  float inset_y = std::min(2.0f / height, 0.3f);
-
-  background_.setQuad(0, -1.0f, -1.0f, 2.0f, 2.0f);
-  background_.setRounding(2.0f);
-  background_.setColor(Colour(0xff100f0e));
-  background_.render(open_gl, animate);
-
-  background_.setQuad(0, -1.0f + inset_x, -1.0f + inset_y,
-                      2.0f - 2.0f * inset_x, 2.0f - 2.0f * inset_y);
-  background_.setRounding(1.5f);
-  background_.setColor(face_color);
-  background_.render(open_gl, animate);
-
-  float accent_width = std::min(4.0f / width, 0.16f);
-  float accent_inset_x = 2.0f / width;
-  float accent_inset_y = 4.0f / height;
-  Colour accent = is_on ? Colour(0xfff27d26) : Colour(0xff3b82b6);
-  if (down_)
-    accent = accent.darker(0.25f);
-  background_.setQuad(0, -1.0f + accent_inset_x, -1.0f + accent_inset_y,
-                      accent_width, 2.0f - 2.0f * accent_inset_y);
-  background_.setRounding(0.75f);
-  background_.setColor(accent);
-  background_.render(open_gl, animate);
-
-  if (text_.isActive()) {
-    text_.setColor(Colour(0xfff2efe9));
-    text_.render(open_gl, animate);
-  }
+  // Hardware buttons share the recessed rocker look; on is orange, off is warm grey.
+  renderRockerButton(open_gl, animate);
 }
 
 void OpenGlButtonComponent::renderPowerButton(OpenGlWrapper& open_gl, bool animate) {

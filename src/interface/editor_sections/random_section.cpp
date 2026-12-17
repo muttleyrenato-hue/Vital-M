@@ -217,6 +217,7 @@ RandomSection::RandomSection(String name, std::string value_prepend,
 
   viewer_ = std::make_unique<RandomViewer>(value_prepend);
   addOpenGlComponent(viewer_.get());
+  addCrtGlass(viewer_.get());
   addAndMakeVisible(viewer_.get());
 
   stereo_ = std::make_unique<SynthButton>(value_prepend + "_stereo");

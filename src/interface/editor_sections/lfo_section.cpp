@@ -177,6 +177,7 @@ LfoSection::LfoSection(String name, std::string value_prepend, LineGenerator* lf
   editor_->setGridSizeX(kDefaultGridSizeX);
   editor_->setGridSizeY(kDefaultGridSizeY);
   addOpenGlComponent(editor_.get());
+  addCrtGlass(editor_.get());
   addOpenGlComponent(editor_->getTextEditorComponent());
   lfo_smooth_->setToggleState(editor_->getModel()->smooth(), dontSendNotification);
 

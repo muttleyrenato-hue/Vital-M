@@ -62,6 +62,7 @@ SampleSection::SampleSection(String name) : SynthSection(std::move(name)), sampl
 
   sample_viewer_ = std::make_unique<SampleViewer>();
   addOpenGlComponent(sample_viewer_.get());
+  addCrtGlass(sample_viewer_.get());
   addAndMakeVisible(sample_viewer_.get());
   sample_viewer_->addListener(this);
 

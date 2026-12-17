@@ -72,6 +72,7 @@ class Shaders {
       kLineFragment,
       kFillFragment,
       kBarFragment,
+      kCrtGlassFragment,
       kNumFragmentShaders
     };
 

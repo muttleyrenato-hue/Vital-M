@@ -158,6 +158,7 @@ ChorusSection::ChorusSection(const String& name, const vital::output_map& mono_m
   
   chorus_viewer_ = std::make_unique<ChorusViewer>();
   addOpenGlComponent(chorus_viewer_.get());
+  addCrtGlass(chorus_viewer_.get());
   chorus_viewer_->setNumVoicesSlider(voices_.get());
   
   filter_viewer_ = std::make_unique<DelayFilterViewer>("chorus", kViewerResolution, mono_modulations);

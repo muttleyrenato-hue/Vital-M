@@ -354,6 +354,7 @@ DistortionSection::DistortionSection(String name, const vital::output_map& mono_
   int resolution = kViewerResolution;
   distortion_viewer_ = std::make_unique<DistortionViewer>(resolution, mono_modulations);
   addOpenGlComponent(distortion_viewer_.get());
+  addCrtGlass(distortion_viewer_.get());
   distortion_viewer_->setTypeSlider(type_.get());
 
   drive_ = std::make_unique<SynthSlider>("distortion_drive");
@@ -367,6 +368,7 @@ DistortionSection::DistortionSection(String name, const vital::output_map& mono_
 
   filter_response_ = std::make_unique<DistortionFilterResponse>(mono_modulations);
   addOpenGlComponent(filter_response_.get());
+  addCrtGlass(filter_response_.get());
   filter_response_->setCutoffSlider(filter_cutoff_.get());
   filter_response_->setResonanceSlider(filter_resonance_.get());
   filter_response_->setBlendSlider(filter_blend_.get());
